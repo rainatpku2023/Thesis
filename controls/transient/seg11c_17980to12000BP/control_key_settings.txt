@@ -1,0 +1,4 @@
+45:year_ini = -17980 ! continue at 17.98 ka
+46:nyears = 5980 ! 17.98 -> 12.0 ka
+47:dt_day_ocn = 0.2 ! unchanged
+369:n_year_write_restart = 250 ! denser checkpoints

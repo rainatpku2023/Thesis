@@ -1,0 +1,4 @@
+45:year_ini = -12000 ! continue at 12 ka
+46:nyears = 10000 ! 12.0 -> 2.0 ka
+47:dt_day_ocn = 0.2 ! unchanged
+369:n_year_write_restart = 500 ! standard
