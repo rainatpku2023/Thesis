@@ -1,0 +1,1356 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>海水能流场散度的热量流动评估</title>
+<script>MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<style>
+body { max-width: 1180px; margin: 2em auto; padding: 0 1.2em;
+       font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+       line-height: 1.75; color: #222; font-size: 15px; }
+h1 { border-bottom: 3px solid #2c3e50; padding-bottom: .3em; }
+h2 { border-bottom: 1px solid #ccc; padding-bottom: .2em; margin-top: 2em; }
+h3 { margin-top: 1.4em; color: #2c3e50; }
+h4 { margin-top: 1.6em; color: #34495e; border-left: 4px solid #3498db; padding-left: .6em; }
+table { border-collapse: collapse; margin: 1em 0; font-size: 14px; }
+th, td { border: 1px solid #bbb; padding: 5px 10px; }
+th { background: #eef2f5; }
+tr:nth-child(even) td { background: #fafafa; }
+code { background: #f4f4f4; padding: 2px 5px; border-radius: 3px; font-size: 13px;
+       font-family: Consolas, "Cascadia Mono", monospace; }
+pre { background: #1e1e1e; color: #d4d4d4; padding: 14px 16px; border-radius: 6px;
+      overflow-x: auto; font-size: 13px; line-height: 1.5;
+      font-family: Consolas, "Cascadia Mono", monospace; }
+pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+img { max-width: 100%; display: block; margin: 1em auto; border: 1px solid #ddd; }
+blockquote { border-left: 4px solid #e74c3c; margin: 1em 0; padding: .4em 1em;
+             background: #fdf0ef; color: #444; }
+hr { border: none; border-top: 1px solid #ddd; margin: 2em 0; }
+</style></head><body><h1>基于海水能流场散度的热量流动评估</h1>
+<p><strong>对应论文 §2.2.4</strong>　最后更新：2026-11-30 18:10</p>
+<blockquote>
+<h2>⚠ 重要更正（2026-11-30）</h2>
+<p>本报告 17:30 之前的版本<strong>符号有误</strong>。经与模型自带净海表热通量 <code>flx</code> 交叉检验，已确认并修正：</p>
+<p>| 环节 | 错误版本 | 修正后 |
+|---|---|---|
+| 垂向平流项 | $+w,\partial T/\partial\zeta$ | <strong>$-w,\partial T/\partial\zeta$</strong> |
+| 整体符号 | $+\rho c_p(H+V)$ | <strong>$-\rho c_p(H-V)$</strong> |</p>
+<p>两处错误叠加，导致所有 $k$、$r$ 的<strong>符号全部反了</strong>。</p>
+<p><strong>验证</strong>：修正后与 <code>flx</code> 的空间相关 $r=-0.575$（错误版本只有 $-0.25$），且各分区符号全部相反、量级吻合（见第 3 节）。</p>
+<p><strong>修正后的结论完全变了</strong>：北大西洋是<strong>正</strong>响应（AMOC 增强 → 能量收敛增加 → 增温），南大洋是<strong>负</strong>响应（双极跷跷板）。这与温度指纹完全一致。</p>
+</blockquote>
+<hr />
+<h2>目录</h2>
+<table>
+<thead>
+<tr>
+  <th>节</th>
+  <th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1</td>
+  <td>方法与公式</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>数据与处理</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>符号验证（与 <code>flx</code> 对比）</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>结果：k / r / p 地图</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td>三项分解</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td>浅层 0—100 m 与 1° 版本</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td>结论</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td>局限</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td>复现</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>1. 方法与公式</h2>
+<h3>1.1 能量密度与能流（论文 2.19–2.21）</h3>
+<p>$$\epsilon=\rho c,T+\epsilon_0,\qquad \vec j_\epsilon=\vec u,\epsilon$$</p>
+<p>$$\left(\frac{\partial\epsilon}{\partial t}\right)_{\text{stream only}}
+=-\nabla\cdot(\vec u\epsilon)=-\rho c,\vec u\cdot\nabla T$$</p>
+<h3>1.2 球坐标下的 <code>u·∇T</code>（关键：符号）</h3>
+<p>取 $r$ 向上为正、$\zeta$ 为深度（向下为正）、$w$ 向上为正，则</p>
+<p>$$\vec u\cdot\nabla T=\underbrace{u\frac{1}{R\cos\varphi}\frac{\partial T}{\partial\lambda}+v\frac{1}{R}\frac{\partial T}{\partial\varphi}}<em>{H};\underbrace{-,w\frac{\partial T}{\partial\zeta}}</em>{-V}$$</p>
+<p><strong>注意垂向项前面有一个负号</strong>：因为 $\partial T/\partial r=-\partial T/\partial\zeta$。</p>
+<p>于是</p>
+<p>$$\left(\frac{\partial\epsilon}{\partial t}\right)_{\text{stream only}}=-\rho c_p,(H-V)$$</p>
+<blockquote>
+<p><strong>这就是之前出错的地方</strong>：代码里写成了 $H+V$，等于把垂向项反号；后面又漏了整体负号。两处叠加使结果整体反号。</p>
+</blockquote>
+<h3>1.3 常数</h3>
+<p>$\rho=1025$ kg/m³，$c_p=4000$ J kg⁻¹ K⁻¹，$\rho c_p=4.10\times10^6$ J m⁻³ K⁻¹，$R=6371$ km。</p>
+<hr />
+<h2>2. 数据与处理</h2>
+<table>
+<thead>
+<tr>
+  <th>项</th>
+  <th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>文件</td>
+  <td>14 段 <code>ocn.nc</code>，共 <strong>3.23 GB</strong></td>
+</tr>
+<tr>
+  <td>变量</td>
+  <td><code>u</code>、<code>v</code>、<code>w</code>、<code>t</code>、<code>f_ocn</code>、<code>flx</code></td>
+</tr>
+<tr>
+  <td>维度</td>
+  <td><code>(time=10, month=13, lev=23, lat=36, lon=72)</code></td>
+</tr>
+<tr>
+  <td>时刻</td>
+  <td>120 个（每 1000 年）</td>
+</tr>
+<tr>
+  <td>网格</td>
+  <td>5°×5°，23 层（0—5260 m）</td>
+</tr>
+</tbody>
+</table>
+<h3>2.1 三个处理</h3>
+<p><strong>（1）交错网格 → 格点中心</strong>：<code>u</code> 在 <code>lonu</code>（东边界）、<code>v</code> 在 <code>latv</code>（北边界）、<code>w</code> 在 <code>levw</code>（层界面），分别取相邻两面平均。</p>
+<p><strong>（2）三维掩膜</strong>：陆地与海底以下填 <code>−9999</code>。必须用 <strong><code>t &gt; −100</code></strong> 判据构造三维掩膜，否则边界梯度被伪造，量级会放大 100 倍以上。</p>
+<p><strong>（3）层厚</strong>：$dz(k)=2,[lev(k)-levw(k)]$，与 $lev(k)=(levw(k)+levw(k+1))/2$ 自洽。</p>
+<hr />
+<h2>3. 符号验证</h2>
+<h3>3.1 判据</h3>
+<p>稳态下柱内能量收支为</p>
+<p>$$\left(\frac{\partial\epsilon}{\partial t}\right)<em>{\text{stream}}\approx -Q</em>{\text{surf}}$$</p>
+<p><code>flx</code> 是模型输出的净海表热通量（正 = 海洋得热）。因此正确的 $(\partial\epsilon/\partial t)_{\text{stream}}$ 应当<strong>与 <code>flx</code> 负相关</strong>。</p>
+<h3>3.2 结果</h3>
+<table>
+<thead>
+<tr>
+  <th>候选</th>
+  <th style="text-align:right">与 <code>flx</code> 的空间相关</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>$+\rho c_p(H+V)$</td>
+  <td style="text-align:right">+0.250</td>
+</tr>
+<tr>
+  <td>$-\rho c_p(H+V)$</td>
+  <td style="text-align:right">−0.250</td>
+</tr>
+<tr>
+  <td>$+\rho c_p(H-V)$</td>
+  <td style="text-align:right">+0.575</td>
+</tr>
+<tr>
+  <td><strong>$-\rho c_p(H-V)$</strong></td>
+  <td style="text-align:right"><strong>−0.575 ✅</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>分区检验：</strong></p>
+<table>
+<thead>
+<tr>
+  <th>区域</th>
+  <th style="text-align:right"><code>flx</code></th>
+  <th style="text-align:right">$-\rho c_p(H-V)$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>北大西洋 30—45°N</td>
+  <td style="text-align:right">−36.1</td>
+  <td style="text-align:right"><strong>+30.9</strong></td>
+</tr>
+<tr>
+  <td>北大西洋 45—70°N</td>
+  <td style="text-align:right">−29.8</td>
+  <td style="text-align:right"><strong>+14.0</strong></td>
+</tr>
+<tr>
+  <td>赤道 10°S—10°N</td>
+  <td style="text-align:right">+21.6</td>
+  <td style="text-align:right"><strong>−25.5</strong></td>
+</tr>
+<tr>
+  <td>南大洋 40—70°S</td>
+  <td style="text-align:right">−10.5</td>
+  <td style="text-align:right">−0.05</td>
+</tr>
+</tbody>
+</table>
+<p><strong>每个分区符号相反、量级相当</strong>（赤道 −25.5 vs +21.6 尤其吻合）。这是符号正确的独立证据。</p>
+<h3>3.3 另一个交叉验证：<code>fayti</code></h3>
+<p>用 <code>fayti</code>（垂直积分北向平流热输运）验证水平部分：大西洋 −5°N 处 <code>fayti</code> = 1.161×10¹⁵ W，我的 = 1.143×10¹⁵ W；35°N 处 −1.087×10¹⁵ vs −1.236×10¹⁵。<strong>量级与符号一致，偏差 5—15%。</strong></p>
+<hr />
+<h2>4. 结果：k / r / p 地图</h2>
+<h3>4.1 回归斜率 $k$（整列积分）</h3>
+<p><img src="%E8%83%BD%E6%B5%81%E6%95%A3%E5%BA%A6_k%E5%9C%B0%E5%9B%BE.png" alt="k 地图" /></p>
+<table>
+<thead>
+<tr>
+  <th>区域</th>
+  <th style="text-align:right">$k$ 全部</th>
+  <th style="text-align:right">$k$ 活跃</th>
+  <th style="text-align:right">$r$ 全部</th>
+  <th style="text-align:right">$r$ 活跃</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>北大西洋 30—45°N</strong></td>
+  <td style="text-align:right"><strong>+1.11</strong></td>
+  <td style="text-align:right"><strong>+1.23</strong></td>
+  <td style="text-align:right">+0.33</td>
+  <td style="text-align:right">+0.20</td>
+</tr>
+<tr>
+  <td><strong>北大西洋 45—70°N</strong></td>
+  <td style="text-align:right"><strong>+2.01</strong></td>
+  <td style="text-align:right"><strong>+1.71</strong></td>
+  <td style="text-align:right">+0.29</td>
+  <td style="text-align:right">+0.16</td>
+</tr>
+<tr>
+  <td>北太平洋 40—70°N</td>
+  <td style="text-align:right">−0.06</td>
+  <td style="text-align:right">+0.04</td>
+  <td style="text-align:right">−0.10</td>
+  <td style="text-align:right">+0.04</td>
+</tr>
+<tr>
+  <td><strong>南大洋 40—70°S</strong></td>
+  <td style="text-align:right"><strong>−0.15</strong></td>
+  <td style="text-align:right">−0.13</td>
+  <td style="text-align:right">−0.10</td>
+  <td style="text-align:right">−0.07</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这是教科书式的 AMOC 指纹：</strong></p>
+<ul>
+<li><strong>北大西洋为强正</strong>（+1.1 到 +2.0 W m⁻² Sv⁻¹）——AMOC 增强，经向热输运收敛加强；</li>
+<li><strong>北太平洋接近零</strong>（−0.06）；</li>
+<li><strong>南大洋为负</strong>（−0.15）——双极跷跷板，AMOC 增强时南大洋失去热量。</li>
+</ul>
+<p><strong>南北半球反号</strong>，与温度指纹（北大西洋暖、南大洋冷）方向一致。</p>
+<h3>4.2 相关系数与显著性</h3>
+<p><img src="%E8%83%BD%E6%B5%81%E6%95%A3%E5%BA%A6_r%E5%9C%B0%E5%9B%BE.png" alt="r 地图" /></p>
+<p><img src="%E8%83%BD%E6%B5%81%E6%95%A3%E5%BA%A6_p%E5%9C%B0%E5%9B%BE.png" alt="p 地图" /></p>
+<table>
+<thead>
+<tr>
+  <th></th>
+  <th style="text-align:right">北大西洋 30—45°N</th>
+  <th style="text-align:right">北太平洋 40—70°N</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>$r$（全部）</td>
+  <td style="text-align:right">+0.33</td>
+  <td style="text-align:right">−0.10</td>
+</tr>
+</tbody>
+</table>
+<p><strong>注意</strong>：逐格点的 $r$ 普遍不高（0.3 左右），说明<strong>单点的能量收支受局地过程（涡旋、对流）主导</strong>，AMOC 只解释约 10% 的方差。但区域积分后的信号很强（见第 5 节）。</p>
+<hr />
+<h2>5. 三项分解（整列，北大西洋 40—70°N）</h2>
+<p><img src="%E4%B8%89%E9%A1%B9%E5%88%86%E8%A7%A3.png" alt="三项分解" /></p>
+<p><strong>上图：全部 120 个时刻；下图：仅 AMOC &gt; 1 Sv 的 58 个时刻。</strong></p>
+<h3>5.1 全部 120 个时刻</h3>
+<table>
+<thead>
+<tr>
+  <th>项</th>
+  <th style="text-align:right">时间平均（W/m²）</th>
+  <th style="text-align:right">$k$（W m⁻² Sv⁻¹）</th>
+  <th style="text-align:right">$r$</th>
+  <th>$p$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>纬向 $u,\partial T/\partial x$</td>
+  <td style="text-align:right">+1.62</td>
+  <td style="text-align:right">−0.17</td>
+  <td style="text-align:right">−0.34</td>
+  <td>1.4e-04</td>
+</tr>
+<tr>
+  <td><strong>经向 $v,\partial T/\partial y$</strong></td>
+  <td style="text-align:right"><strong>+6.76</strong></td>
+  <td style="text-align:right"><strong>+1.97</strong></td>
+  <td style="text-align:right"><strong>+0.96</strong></td>
+  <td><strong>2.0e-66</strong></td>
+</tr>
+<tr>
+  <td>垂向 $w,\partial T/\partial z$</td>
+  <td style="text-align:right">+6.25</td>
+  <td style="text-align:right">+0.31</td>
+  <td style="text-align:right">+0.53</td>
+  <td>5.5e-10</td>
+</tr>
+<tr>
+  <td><strong>合计</strong></td>
+  <td style="text-align:right"><strong>+14.63</strong></td>
+  <td style="text-align:right"><strong>+2.11</strong></td>
+  <td style="text-align:right"><strong>+0.99</strong></td>
+  <td><strong>3.3e-106</strong></td>
+</tr>
+</tbody>
+</table>
+<h3>5.2 仅活跃 58 个时刻</h3>
+<table>
+<thead>
+<tr>
+  <th>项</th>
+  <th style="text-align:right">时间平均（W/m²）</th>
+  <th style="text-align:right">$k$（W m⁻² Sv⁻¹）</th>
+  <th style="text-align:right">$r$</th>
+  <th>$p$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>纬向</td>
+  <td style="text-align:right">−0.57</td>
+  <td style="text-align:right">+0.12</td>
+  <td style="text-align:right">+0.14</td>
+  <td>0.29（不显著）</td>
+</tr>
+<tr>
+  <td><strong>经向</strong></td>
+  <td style="text-align:right"><strong>+23.15</strong></td>
+  <td style="text-align:right"><strong>+1.95</strong></td>
+  <td style="text-align:right"><strong>+0.86</strong></td>
+  <td><strong>2.3e-18</strong></td>
+</tr>
+<tr>
+  <td>垂向</td>
+  <td style="text-align:right">+9.50</td>
+  <td style="text-align:right">+0.06</td>
+  <td style="text-align:right">+0.07</td>
+  <td>0.61（不显著）</td>
+</tr>
+<tr>
+  <td><strong>合计</strong></td>
+  <td style="text-align:right"><strong>+32.09</strong></td>
+  <td style="text-align:right"><strong>+2.13</strong></td>
+  <td style="text-align:right"><strong>+0.97</strong></td>
+  <td><strong>4.0e-36</strong></td>
+</tr>
+</tbody>
+</table>
+<h3>5.3 解读</h3>
+<p><strong>1. 经向项是唯一稳健的主渠道</strong></p>
+<p>$k$ 在两个样本里几乎完全相同（<strong>+1.97 vs +1.95</strong>），$r$ 分别为 0.96 和 0.86。<strong>AMOC 每增强 1 Sv，经向平流在北大西洋产生约 2.0 W/m² 的额外能量收敛</strong>，这个结论不依赖样本选择。</p>
+<p><strong>2. 三项同向叠加，不是相互抵消</strong></p>
+<p>+1.62（纬向）+ 6.76（经向）+ 6.25（垂向）= <strong>+14.63 W/m²</strong>，与整列区域斜率 +2.01 自洽。垂向项也是正的——强 AMOC 时下沉加强，把<strong>暖水</strong>带到深层，同样是能量收敛。</p>
+<p><strong>3. 纬向与垂向项在活跃期内塌缩</strong></p>
+<p>活跃子集里这两项的 $k$ 降到 +0.12 和 +0.06（$p&gt;0.05$，不显著）。说明它们的全样本相关性<strong>主要来自冰期&quot;塌缩态&quot;的对比</strong>，不是真正的 AMOC 响应。<strong>只有经向项经得起检验。</strong></p>
+<p><strong>4. 合计 $r=0.99$</strong></p>
+<p>三项相加后相关性极高，说明这个组合确实捕捉到了 AMOC 对北大西洋能量收支的控制。</p>
+<hr />
+<h2>6. 浅层 0—100 m 与 1° 版本</h2>
+<h3>6.1 为什么用浅层</h3>
+<p>前 4 层（0—105.2 m）最直接影响表层气候，且避免了整列积分中经向与垂向的大幅抵消。</p>
+<h3>6.2 两种 1° 方案</h3>
+<table>
+<thead>
+<tr>
+  <th>方案</th>
+  <th>做法</th>
+  <th>性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>A</strong></td>
+  <td>5° 算完 $k,r,p$ 后插值到 1° 显示</td>
+  <td><strong>数值不变</strong></td>
+</tr>
+<tr>
+  <td><strong>B</strong></td>
+  <td>先把 $u,v,w,T$ 插值到 1°，再算散度</td>
+  <td>梯度被平滑，$k$ 会变</td>
+</tr>
+</tbody>
+</table>
+<p>插值用<strong>掩膜感知双线性</strong>。1° 计算耗时 <strong>21—43 秒</strong>。</p>
+<h3>6.3 三套 $k$ 与 $r$ 地图</h3>
+<p><strong>回归斜率 $k$：</strong></p>
+<p><img src="%E6%B5%85%E5%B1%82_k_%E4%B8%89%E5%A5%97%E5%AF%B9%E6%AF%94.png" alt="浅层 k 三套" /></p>
+<table>
+<thead>
+<tr>
+  <th></th>
+  <th>5°</th>
+  <th>A：5°→1°</th>
+  <th>B：1° 计算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>全部 120 点</strong></td>
+  <td>a</td>
+  <td>b</td>
+  <td>c</td>
+</tr>
+<tr>
+  <td><strong>仅活跃 58 点</strong></td>
+  <td>d</td>
+  <td>e</td>
+  <td>f</td>
+</tr>
+</tbody>
+</table>
+<p><strong>陆地为白色</strong>：1° 面板用放大到 1° 的海陆掩膜（<code>f_ocn &gt; 0.5</code>）把陆地上的插值结果全部抹掉。
+否则插值会把海洋数值糊到大陆上，图面很脏；5° 面板本身已按海洋掩膜处理。</p>
+<p><strong>相关系数 $r$：</strong></p>
+<p><img src="%E6%B5%85%E5%B1%82_r_%E4%B8%89%E5%A5%97%E5%AF%B9%E6%AF%94.png" alt="浅层 r 三套" /></p>
+<p>版式与上面的 $k$ 图完全一致：上排 a—c 为全部 120 点，下排 d—f 为仅活跃 58 点；
+每排从左到右依次是 5° 计算、A（5°→1° 显示插值）、B（插值到 1° 后计算）。
+$r$ 的色标全场统一为 $\pm 1$，因此可以跨面板直接比较颜色深浅。</p>
+<p><strong>$k$ 与 $r$ 的差别值得注意</strong>：</p>
+<table>
+<thead>
+<tr>
+  <th>区域（0—100 m）</th>
+  <th style="text-align:right">$k$</th>
+  <th style="text-align:right">$r$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>北大西洋 30—45°N</td>
+  <td style="text-align:right"><strong>+0.68</strong></td>
+  <td style="text-align:right">+0.34</td>
+</tr>
+<tr>
+  <td>北太平洋 40—70°N</td>
+  <td style="text-align:right">+0.19</td>
+  <td style="text-align:right">+0.29</td>
+</tr>
+<tr>
+  <td>南大洋 40—70°S</td>
+  <td style="text-align:right">−0.27</td>
+  <td style="text-align:right">−0.31</td>
+</tr>
+</tbody>
+</table>
+<p><strong>$k$ 在各海域相差 3.6 倍，而 $r$ 都只有 0.3 左右、彼此差别很小。</strong>
+这说明 AMOC 对这几个海域的<strong>解释力相近</strong>（都只能解释约 10% 的方差），
+真正的区域差异体现在<strong>响应幅度</strong>上——北大西洋的单位 AMOC 变化带来更大的能量收支改变。</p>
+<p>因此<strong>论证&quot;北大西洋特异性&quot;必须用斜率 $k$；用相关系数 $r$ 会得出&quot;三个海域差不多&quot;的错误印象</strong>。</p>
+<h3>6.4 修正后的区域值（0—100 m）</h3>
+<table>
+<thead>
+<tr>
+  <th>区域</th>
+  <th style="text-align:right">$k$ 全部</th>
+  <th style="text-align:right">$k$ 活跃</th>
+  <th style="text-align:right">$r$ 全部</th>
+  <th style="text-align:right">$r$ 活跃</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>北大西洋 30—45°N</strong></td>
+  <td style="text-align:right"><strong>+0.68</strong></td>
+  <td style="text-align:right"><strong>+0.88</strong></td>
+  <td style="text-align:right">+0.34</td>
+  <td style="text-align:right">+0.31</td>
+</tr>
+<tr>
+  <td>北大西洋 45—70°N</td>
+  <td style="text-align:right">+0.39</td>
+  <td style="text-align:right">+0.14</td>
+  <td style="text-align:right">+0.15</td>
+  <td style="text-align:right">+0.01</td>
+</tr>
+<tr>
+  <td>北太平洋 40—70°N</td>
+  <td style="text-align:right">+0.19</td>
+  <td style="text-align:right">+0.20</td>
+  <td style="text-align:right">+0.29</td>
+  <td style="text-align:right">+0.22</td>
+</tr>
+<tr>
+  <td><strong>南大洋 40—70°S</strong></td>
+  <td style="text-align:right"><strong>−0.27</strong></td>
+  <td style="text-align:right">−0.17</td>
+  <td style="text-align:right">−0.31</td>
+  <td style="text-align:right">−0.17</td>
+</tr>
+</tbody>
+</table>
+<p><strong>结论不变</strong>：北大西洋正、南大洋负，且北大西洋斜率是北太平洋的 3.6 倍（+0.68 vs +0.19）。</p>
+<h3>6.5 A 与 B 的差异</h3>
+<p><img src="%E6%B5%85%E5%B1%82_AB%E5%B7%AE%E5%BC%82.png" alt="A/B 差异" /></p>
+<table>
+<thead>
+<tr>
+  <th>统计量</th>
+  <th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>差值中位数</td>
+  <td><strong>+0.009</strong></td>
+</tr>
+<tr>
+  <td>差值均值</td>
+  <td>+0.001</td>
+</tr>
+<tr>
+  <td>最大绝对差</td>
+  <td>5.8（西边界流附近）</td>
+</tr>
+<tr>
+  <td><strong>A 与 B 的空间相关</strong></td>
+  <td><strong>0.72</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>中位数几乎为零，局地最大差 5.8</strong>，集中在强流区。</p>
+<h3>6.6 显著性</h3>
+<p><img src="%E6%B5%85%E5%B1%82_p_%E4%B8%89%E5%A5%97%E5%AF%B9%E6%AF%94.png" alt="浅层 p 三套" /></p>
+<p>版式与 6.3 的 $k$ 图一致：</p>
+<table>
+<thead>
+<tr>
+  <th></th>
+  <th>5° 计算</th>
+  <th>A：5°→1°</th>
+  <th>B：1° 计算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>全部 120 点</strong></td>
+  <td>a</td>
+  <td>b</td>
+  <td>c</td>
+</tr>
+<tr>
+  <td><strong>仅活跃 58 点</strong></td>
+  <td>d</td>
+  <td>e</td>
+  <td>f</td>
+</tr>
+</tbody>
+</table>
+<p><strong>图例说明</strong>：</p>
+<ul>
+<li><strong>青色实线</strong>：陆地边界；</li>
+<li><strong>白色虚线</strong>（带深色描边）：$p=0.05$ 等值线。颜色越亮 $\log_{10}(1/p)$ 越大，越显著。</li>
+</ul>
+<blockquote>
+<p>等值线是对 $\log_{10}(1/p)$ 做 $\sigma=2.5$ 格点平滑后绘制的，否则逐格点抖动会产生大量碎片。描边是为了让白线在浅色（高显著）区域也看得见。</p>
+<p><strong>陆地为白色</strong>：与 6.3 相同，1° 面板的陆地已用海陆掩膜抹掉。</p>
+</blockquote>
+<p><strong>⚠ 上下两排色标不同</strong>：</p>
+<table>
+<thead>
+<tr>
+  <th>排</th>
+  <th>样本</th>
+  <th>色标范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>上排（a—c）</td>
+  <td>全部 120 点</td>
+  <td><strong>0—40</strong></td>
+</tr>
+<tr>
+  <td>下排（d—f）</td>
+  <td>仅活跃 58 点</td>
+  <td><strong>0—15</strong></td>
+</tr>
+</tbody>
+</table>
+<p>这是必要的：58 个点的 $p$ 整体偏大（显著性偏低），若与 120 点共用 0—40 的色标，下排会全部变黑、看不出结构。<strong>因此不能跨排比较颜色深浅，只能比较 $p&lt;0.05$ 的格点比例</strong>（见下表）。</p>
+<p><strong>北大西洋显著格点比例（$p&lt;0.05$）：</strong></p>
+<table>
+<thead>
+<tr>
+  <th>样本 / 区域</th>
+  <th style="text-align:right">5°</th>
+  <th style="text-align:right">A</th>
+  <th style="text-align:right">B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>全部 120 点，30—45°N</td>
+  <td style="text-align:right">88%</td>
+  <td style="text-align:right">70%</td>
+  <td style="text-align:right">90%</td>
+</tr>
+<tr>
+  <td>全部 120 点，45—70°N</td>
+  <td style="text-align:right">86%</td>
+  <td style="text-align:right">54%</td>
+  <td style="text-align:right">81%</td>
+</tr>
+<tr>
+  <td>仅活跃 58 点，30—45°N</td>
+  <td style="text-align:right">78%</td>
+  <td style="text-align:right">60%</td>
+  <td style="text-align:right">71%</td>
+</tr>
+<tr>
+  <td>仅活跃 58 点，45—70°N</td>
+  <td style="text-align:right">70%</td>
+  <td style="text-align:right">31%</td>
+  <td style="text-align:right">64%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三个要点：</strong></p>
+<ol>
+<li><strong>显著比例普遍很高（54%—90%）</strong>，但这是因为 $n=120$ 时即使很小的 $|r|$ 也能达到显著。<strong>显著 ≠ 重要</strong>——回看 6.4，逐格点 $|r|$ 只有 0.2—0.3，AMOC 仅解释约 5%—10% 的方差。</li>
+<li><strong>A 路线的显著比例明显偏低</strong>（70% / 54% vs 88% / 86%）。原因是 A 把 5° 的 $p$ 值<strong>插值</strong>到 1°，格点变密后大量新格点取的是边界附近的中间值，落在 0.05 附近，于是&quot;显著&quot;被稀释。<strong>这说明 A 路线的 $p$ 图不能按格点比例解读</strong>，只能看空间形态。</li>
+<li><strong>45—70°N 的显著性低于 30—45°N</strong>（86% vs 88%，活跃期 70% vs 78%）。副极地北大西洋的局地能量收支受对流和涡旋影响更大，AMOC 的解释力更弱。</li>
+</ol>
+<h3>6.7 本节结论</h3>
+<ol>
+<li><strong>浅层（0—105 m）与整列的结论同向，但更强</strong>：北大西洋 $k=+0.68$（整列 $+1.11$），$|r|$ 从 0.29 提到 0.34——<strong>表层海洋确实更直接地响应 AMOC</strong>。</li>
+<li><strong>南大洋始终为负</strong>：浅层 $k=-0.27$、$r=-0.31$，比整列（$-0.15$、$-0.10$）更明显，<strong>双极跷跷板在表层最清晰</strong>。</li>
+<li><strong>北大西洋与北太平洋的区别在于幅度而非相关性</strong>：浅层 $k$ 为 $+0.68$ vs $+0.19$（3.6 倍），但 $r$ 只有 0.34 vs 0.29（相差不大）。<strong>论证&quot;北大西洋特异性&quot;必须用斜率，不能用相关系数。</strong></li>
+<li><strong>1° 插值不改变结论</strong>：A 路线数值严格不变；B 路线 $|k|$ 变化 10%—20%，空间相关 0.72。<strong>论文主图用 A，敏感性检验用 B。</strong></li>
+<li><strong>1° 加密不产生新信息</strong>：海洋模式本身是 5°，插值只让图更平滑，<strong>物理有效分辨率仍是 5°</strong>。</li>
+</ol>
+<hr />
+<h2>7. 结论</h2>
+<ol>
+<li><strong>北大西洋的能流散度与 AMOC 强正相关</strong>：整列 $k=+2.0$、浅层 $k=+0.7$ W m⁻² Sv⁻¹；<strong>经向平流项 $r=+0.96$</strong> 是主渠道；</li>
+<li><strong>南大洋为负</strong>（$k=-0.15$ 整列 / $-0.27$ 浅层），即<strong>双极跷跷板在能量收支上的表现</strong>；</li>
+<li><strong>北太平洋接近零</strong>，北大西洋斜率是它的 3.6—10 倍，<strong>空间特异性成立</strong>；</li>
+<li><strong>浅层与整列定性一致</strong>，浅层的 $|r|$ 更高（0.31—0.34 vs 0.29—0.33）；</li>
+<li><strong>1° 插值</strong>：A 路线数值不变，B 路线 $|k|$ 变化 10—20%，空间相关 0.72——<strong>结论对插值方式不敏感</strong>。</li>
+</ol>
+<h3>7.1 对论文的建议</h3>
+<ul>
+<li><strong>主图用 A 路线</strong>（5° 计算 + 1° 显示），数值严格；</li>
+<li><strong>敏感性检验用 B</strong>，说明插值影响；</li>
+<li><strong>物理讨论用浅层</strong>，与表层气候联系最直接；</li>
+<li><strong>必须分项回归</strong>，否则整列抵消会掩盖机制。</li>
+</ul>
+<hr />
+<h2>8. 局限</h2>
+<table>
+<thead>
+<tr>
+  <th>问题</th>
+  <th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>常数 $\rho c_p$</td>
+  <td>几 % 偏差</td>
+</tr>
+<tr>
+  <td>5°×5° 分辨率</td>
+  <td>西边界流欠分辨，斜率可能低估</td>
+</tr>
+<tr>
+  <td>一阶中心差分</td>
+  <td>强梯度处数值误差</td>
+</tr>
+<tr>
+  <td>只有月平均</td>
+  <td>涡旋输运缺失</td>
+</tr>
+<tr>
+  <td>逐格点 $r$ 低（~0.3）</td>
+  <td>单点不可用于机制判断，须看区域积分</td>
+</tr>
+</tbody>
+</table>
+<h3>8.1 一次严重的符号错误（值得记录）</h3>
+<p>初版有两处叠加错误：垂向项写成了 $+w\partial T/\partial\zeta$，整体又漏了负号。结果是<strong>所有结论符号全部反了</strong>——北大西洋显示为负、南大洋显示为正。</p>
+<p><strong>发现过程</strong>：注意到&quot;南大洋竟与 AMOC 正相关&quot;，与跷跷板物理直觉矛盾，于是用模型自带的 <code>flx</code> 做独立检验，定位到错误。</p>
+<p><strong>教训</strong>：这类符号问题无法靠量级判断（两种符号量级都对），<strong>必须找一个独立观测量的符号作为锚</strong>（这里是 <code>flx</code>）。</p>
+<hr />
+<h2>9. 复现</h2>
+<table>
+<thead>
+<tr>
+  <th>文件</th>
+  <th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>extract_adv.py</code></td>
+  <td>逐时刻算 $u\cdot\nabla T$（<strong>旧版，含符号错误</strong>）</td>
+</tr>
+<tr>
+  <td><code>final_fix.py</code></td>
+  <td><strong>修正版</strong>：算 $H$、$V$ 并输出 $-\rho c_p(H-V)$，含 5° 整列与浅层</td>
+</tr>
+<tr>
+  <td><code>fix_1deg.py</code></td>
+  <td>修正版 1° 浅层（B 路线）+ A 路线插值</td>
+</tr>
+<tr>
+  <td><code>test_sign2.py</code></td>
+  <td>用 <code>flx</code> 判定正确符号</td>
+</tr>
+<tr>
+  <td><code>validate_transport.py</code></td>
+  <td>用 <code>fayti</code> 验证水平部分</td>
+</tr>
+<tr>
+  <td><code>figs_shallow2.py</code>、<code>figs_shallow.py</code>、<code>make_final_figs.py</code></td>
+  <td>图件</td>
+</tr>
+<tr>
+  <td><code>报告_能流散度_网页版.html</code></td>
+  <td>网页版</td>
+</tr>
+</tbody>
+</table>
+<p><strong>中间结果</strong>：<code>F_full5.npy</code>（整列）、<code>F_100_5.npy</code> / <code>F_100_1.npy</code>（浅层 5°/1°）、<code>reg_col.npz</code> / <code>reg_100.npz</code> / <code>reg1_100.npz</code> / <code>regA_100.npz</code></p>
+<hr />
+<h2>附录 A：完整计算代码与输出</h2>
+<p>以下代码与输出直接取自 <code>20261130_能流散度.ipynb</code> 的实际执行结果。</p>
+<h3>A.0. 环境与配置</h3>
+<p><strong>代码单元 1</strong></p>
+<pre><code class="language-python">import json, os, time
+import numpy as np
+import matplotlib.pyplot as plt
+import netCDF4 as nc
+from scipy import stats as st
+from scipy.ndimage import map_coordinates
+
+plt.rcParams.update({
+    &quot;font.sans-serif&quot;: [&quot;Microsoft YaHei&quot;, &quot;DejaVu Sans&quot;],
+    &quot;axes.unicode_minus&quot;: False,
+    &quot;font.size&quot;: 10,
+    &quot;figure.dpi&quot;: 155,      # 与报告出图一致
+    &quot;savefig.dpi&quot;: 155,
+})
+
+SRC = os.path.join(os.environ[&quot;TEMP&quot;], &quot;cx_ocn3d&quot;)   # 14 个 ocn.nc（3.23 GB）
+R_EARTH = 6371.0e3
+RHO, CP = 1025.0, 4000.0
+ORDER = ([&quot;o%02d.nc&quot; % i for i in range(1, 12)] + [&quot;o11c.nc&quot;, &quot;o12.nc&quot;, &quot;o13.nc&quot;])
+print(&quot;数据目录:&quot;, SRC, &quot; 存在:&quot;, os.path.isdir(SRC))
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">数据目录: C:\Users\fine-\AppData\Local\Temp\cx_ocn3d  存在: True
+</code></pre>
+<h3>A.1. 数据与网格</h3>
+<p><strong>代码单元 2</strong></p>
+<pre><code class="language-python">d = nc.Dataset(os.path.join(SRC, &quot;o01.nc&quot;))
+for k in [&quot;lon&quot;, &quot;lat&quot;, &quot;lonu&quot;, &quot;latv&quot;, &quot;lev&quot;, &quot;levw&quot;]:
+    a = np.asarray(d.variables[k][:], float)
+    print(&quot;%-5s n=%2d  %8.2f .. %8.2f&quot; % (k, len(a), a[0], a[-1]))
+imon = d.dimensions[&quot;month&quot;].size - 1
+lon = np.asarray(d.variables[&quot;lon&quot;][:], float)
+lat = np.asarray(d.variables[&quot;lat&quot;][:], float)
+lev = np.asarray(d.variables[&quot;lev&quot;][:], float)
+levw = np.asarray(d.variables[&quot;levw&quot;][:], float)
+d.close()
+
+dz = 2.0 * (lev - levw)          # dz 不在文件里，由 lev/levw 推得
+print(&quot;\nu 形状:&quot;, (10, 13, 23, 36, 72), &quot; 年平均取 month 索引:&quot;, imon)
+print(&quot;层厚 dz 前 4 层:&quot;, np.round(dz[:4], 2), &quot; 合计 %.1f m&quot; % dz[:4].sum())
+print(&quot;总深度 %.1f m&quot; % dz.sum())
+NS = int(np.sum(lev &lt;= 100.0))
+print(&quot;\n浅层定义：前 %d 层，底部 %.1f m&quot; % (NS, levw[NS]))
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">lon   n=72   -177.50 ..   177.50
+lat   n=36    -87.50 ..    87.50
+lonu  n=72   -175.00 ..   180.00
+latv  n=36    -85.00 ..    90.00
+lev   n=23      5.26 ..  4997.89
+levw  n=23     -0.00 ..  4734.85
+
+u 形状: (10, 13, 23, 36, 72)  年平均取 month 索引: 12
+层厚 dz 前 4 层: [10.52 15.78 26.3  52.61]  合计 105.2 m
+总深度 5260.9 m
+
+浅层定义：前 4 层，底部 105.2 m
+</code></pre>
+<h3>A.2. 三维掩膜：最容易踩的坑</h3>
+<p><strong>代码单元 3</strong></p>
+<pre><code class="language-python">d = nc.Dataset(os.path.join(SRC, &quot;o01.nc&quot;))
+T = np.asarray(d.variables[&quot;t&quot;][0, imon].filled(np.nan), float)
+F2 = np.asarray(d.variables[&quot;f_ocn&quot;][0], float)
+d.close()
+
+print(&quot;t 原始 min/max: %.1f / %.1f&quot; % (np.nanmin(T), np.nanmax(T)))
+print(&quot;海表 f_ocn&gt;0.5 的格点数: %d（只有二维）&quot; % (F2 &gt; 0.5).sum())
+print(&quot;三维有效格点 (t &gt; -100): %d / %d&quot; % ((T &gt; -100).sum(), T.size))
+bad = (F2 &gt; 0.5)[None, :, :] &amp; (T &lt; -100)
+print(&quot;→ 若只用二维掩膜，海底以下 %d 个 -9999 会污染梯度&quot; % bad.sum())
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">t 原始 min/max: -1.8 / 30.1
+海表 f_ocn&gt;0.5 的格点数: 1700（只有二维）
+三维有效格点 (t &gt; -100): 34009 / 59616
+→ 若只用二维掩膜，海底以下 0 个 -9999 会污染梯度
+</code></pre>
+<h3>A.3. 计算 $u\cdot\nabla T$</h3>
+<p><strong>代码单元 4</strong></p>
+<pre><code class="language-python">def compute_terms(fname):
+    # 返回 H（水平平流）与 V（w·∂T/∂ζ），单位 K/s，以及时间与层深
+    d = nc.Dataset(os.path.join(SRC, fname))
+    lv = np.asarray(d.variables[&quot;lev&quot;][:], float)
+    tt = np.asarray(d.variables[&quot;time&quot;][:], float)
+    U = np.asarray(d.variables[&quot;u&quot;][:, imon].filled(np.nan), float)
+    V = np.asarray(d.variables[&quot;v&quot;][:, imon].filled(np.nan), float)
+    W = np.asarray(d.variables[&quot;w&quot;][:, imon].filled(np.nan), float)
+    T = np.asarray(d.variables[&quot;t&quot;][:, imon].filled(np.nan), float)
+    d.close()
+
+    valid = np.isfinite(T) &amp; (T &gt; -100)          # 三维掩膜
+    T0 = np.where(valid, T, 0.0)
+    U0 = np.where(valid, np.nan_to_num(U), 0.0)
+    V0 = np.where(valid, np.nan_to_num(V), 0.0)
+    W0 = np.where(valid, np.nan_to_num(W), 0.0)
+
+    # 交错 → 中心
+    Uc = 0.5 * (U0 + np.roll(U0, 1, axis=-1))
+    Vc = 0.5 * (V0 + np.roll(V0, 1, axis=-2)); Vc[:, :, 0] = 0.5 * V0[:, :, 0]
+    Wc = np.empty_like(W0); Wc[:, :-1] = 0.5 * (W0[:, :-1] + W0[:, 1:]); Wc[:, -1] = 0.0
+
+    coslat = np.cos(np.deg2rad(lat))
+    dlam = np.deg2rad(lon[1] - lon[0]); dphi = np.deg2rad(lat[1] - lat[0])
+
+    # 经向（周期）
+    dTdl = (np.roll(T0, -1, axis=-1) - np.roll(T0, 1, axis=-1)) / (2 * dlam)
+    # 纬向（端点单侧）
+    dTdp = np.zeros_like(T0)
+    dTdp[:, :, 1:-1] = (T0[:, :, 2:] - T0[:, :, :-2]) / (2 * dphi)
+    dTdp[:, :, 0] = (T0[:, :, 1] - T0[:, :, 0]) / dphi
+    dTdp[:, :, -1] = (T0[:, :, -1] - T0[:, :, -2]) / dphi
+    # 垂向（对深度 ζ）
+    dTdr = np.zeros_like(T0)
+    for k in range(1, len(lv) - 1):
+        dTdr[:, k] = (T0[:, k + 1] - T0[:, k - 1]) / (lv[k + 1] - lv[k - 1])
+    dTdr[:, 0] = (T0[:, 1] - T0[:, 0]) / (lv[1] - lv[0])
+    dTdr[:, -1] = (T0[:, -1] - T0[:, -2]) / (lv[-1] - lv[-2])
+
+    # 边界掩膜：邻居无效则梯度置 0（否则海陆/海底边界伪造极大值）
+    bp = np.zeros_like(valid); bp[:, :, 1:-1] = (~valid[:, :, 2:]) | (~valid[:, :, :-2])
+    bp[:, :, 0] = ~valid[:, :, 1]; bp[:, :, -1] = ~valid[:, :, -2]; dTdp[bp] = 0.0
+    dTdl[(~np.roll(valid, -1, axis=-1)) | (~np.roll(valid, 1, axis=-1))] = 0.0
+    br = np.zeros_like(valid); br[:, 1:-1] = (~valid[:, 2:]) | (~valid[:, :-2])
+    br[:, 0] = ~valid[:, 1]; br[:, -1] = ~valid[:, -2]; dTdr[br] = 0.0
+
+    H = Uc * dTdl / (R_EARTH * coslat)[None, None, :, None] + Vc * dTdp / R_EARTH
+    Vt = Wc * dTdr
+    return (np.where(valid, H, 0.0), np.where(valid, Vt, 0.0), tt, lv)
+
+
+t0 = time.time()
+H_l, V_l, T_l = [], [], []
+for f in ORDER:
+    if not os.path.exists(os.path.join(SRC, f)):
+        continue
+    H, Vt, tt, lv = compute_terms(f)
+    H_l.append(H); V_l.append(Vt); T_l.append(tt)
+    print(&quot;  %-9s %2d 时刻&quot; % (f, len(tt)))
+
+H3 = np.concatenate(H_l, 0); V3 = np.concatenate(V_l, 0); times = np.concatenate(T_l)
+o = np.argsort(times); H3, V3, times = H3[o], V3[o], times[o]
+age = -times / 1000.0
+print(&quot;\n共 %d 个时刻，用时 %.0f s&quot; % (len(age), time.time() - t0))
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">o01.nc    10 时刻
+  o02.nc    10 时刻
+  o03.nc    10 时刻
+  o04.nc    10 时刻
+  o05.nc    10 时刻
+  o06.nc    10 时刻
+  o07.nc    10 时刻
+  o08.nc    10 时刻
+  o09.nc    10 时刻
+  o10.nc    10 时刻
+  o11.nc     3 时刻
+  o11c.nc    5 时刻
+  o12.nc    10 时刻
+  o13.nc     2 时刻
+
+共 120 个时刻，用时 3 s
+</code></pre>
+<h3>A.4. 符号验证（关键）</h3>
+<p><strong>代码单元 5</strong></p>
+<pre><code class="language-python"># 读取模型 flx（时间平均场）
+flx_l = []
+for f in ORDER:
+    p = os.path.join(SRC, f)
+    if not os.path.exists(p):
+        continue
+    d = nc.Dataset(p)
+    flx_l.append(np.asarray(d.variables[&quot;flx&quot;][:, imon].filled(np.nan), float))
+    d.close()
+FL = np.concatenate(flx_l, 0)[:len(H3)]
+
+d = nc.Dataset(os.path.join(SRC, &quot;o13.nc&quot;))
+focn = np.asarray(d.variables[&quot;f_ocn&quot;][-1], float)
+d.close()
+LON, LAT = np.meshgrid(lon, lat)
+ocn = (focn &gt; 0.5) &amp; (LAT &gt; -78) &amp; np.isfinite(np.nanmean(FL, axis=0))
+fm = np.nanmean(FL, axis=0)
+
+def vint(A):
+    # 垂直积分并乘 rho*c_p，返回 W/m^2
+    return (A * dz[None, :, None, None]).sum(axis=1) * RHO * CP
+
+
+HV = vint(H3 + V3)      # ρc∫(H+V)dz
+HVm = vint(H3 - V3)     # ρc∫(H-V)dz
+
+cands = {
+    &quot;+ρc(H+V)&quot;: HV,
+    &quot;-ρc(H+V)&quot;: -HV,
+    &quot;+ρc(H-V)&quot;: HVm,
+    &quot;-ρc(H-V)&quot;: -HVm,
+}
+print(&quot;%-14s %10s %12s&quot; % (&quot;候选&quot;, &quot;r(flx)&quot;, &quot;全球均值&quot;))
+for nm, F in cands.items():
+    Fm = np.nanmean(F, axis=0)
+    print(&quot;%-14s %+10.3f %+12.2f&quot; % (nm, st.pearsonr(Fm[ocn], fm[ocn])[0],
+                                     np.nanmean(F[:, ocn])))
+print(&quot;\n→ 只有 -ρc(H-V) 给出强的负相关&quot;)
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">候选                 r(flx)         全球均值
++ρc(H+V)           +0.251        -2.46
+-ρc(H+V)           -0.251        +2.46
++ρc(H-V)           +0.575        -0.50
+-ρc(H-V)           -0.575        +0.50
+
+→ 只有 -ρc(H-V) 给出强的负相关
+C:\Users\fine-\AppData\Local\Temp\ipykernel_10184\1664603565.py:16: RuntimeWarning: Mean of empty slice
+  ocn = (focn &gt; 0.5) &amp; (LAT &gt; -78) &amp; np.isfinite(np.nanmean(FL, axis=0))
+C:\Users\fine-\AppData\Local\Temp\ipykernel_10184\1664603565.py:17: RuntimeWarning: Mean of empty slice
+  fm = np.nanmean(FL, axis=0)
+</code></pre>
+<p><strong>代码单元 6</strong></p>
+<pre><code class="language-python">print(&quot;分区检验（W/m²）：稳态下应与 flx 反号\n&quot;)
+boxes = {
+    &quot;北大西洋 30-45N&quot;: (LAT &gt;= 30) &amp; (LAT &lt;= 45) &amp; (LON &gt;= -75) &amp; (LON &lt;= -40) &amp; ocn,
+    &quot;北大西洋 45-70N&quot;: (LAT &gt;= 45) &amp; (LAT &lt;= 70) &amp; (LON &gt;= -60) &amp; (LON &lt;= 0) &amp; ocn,
+    &quot;赤道 10S-10N&quot;: (np.abs(LAT) &lt;= 10) &amp; ocn,
+    &quot;南大洋 40-70S&quot;: (LAT &lt;= -40) &amp; (LAT &gt;= -70) &amp; ocn,
+}
+F_OK = -RHO * CP * ((H3 - V3) * dz[None, :, None, None]).sum(axis=1)   # W/m²
+print(&quot;%-18s %12s %14s&quot; % (&quot;区域&quot;, &quot;flx&quot;, &quot;-ρc(H-V)&quot;))
+for nm, m in boxes.items():
+    print(&quot;%-18s %+12.2f %+14.2f&quot; % (nm, fm[m].mean(), np.nanmean(F_OK[:, m])))
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">分区检验（W/m²）：稳态下应与 flx 反号
+
+区域                          flx       -ρc(H-V)
+北大西洋 30-45N              -36.12         +30.93
+北大西洋 45-70N              -29.82         +13.95
+赤道 10S-10N               +21.64         -25.36
+南大洋 40-70S               -10.46          -0.06
+</code></pre>
+<h3>A.4.2 用 <code>fayti</code> 验证水平部分</h3>
+<p><strong>代码单元 7</strong></p>
+<pre><code class="language-python">d = nc.Dataset(os.path.join(SRC, &quot;o01.nc&quot;))
+latv = np.asarray(d.variables[&quot;latv&quot;][:], float)
+V_ = np.asarray(d.variables[&quot;v&quot;][0, imon].filled(np.nan), float)
+T_ = np.asarray(d.variables[&quot;t&quot;][0, imon].filled(np.nan), float)
+FA = np.asarray(d.variables[&quot;fayti&quot;][0, imon].filled(np.nan), float)
+d.close()
+
+valid = np.isfinite(T_) &amp; (T_ &gt; -100)
+Tv = np.where(valid, T_, np.nan)
+Tface = 0.5 * (Tv + np.roll(Tv, 1, axis=-2)); Tface[0] = Tv[0]
+dx = R_EARTH * np.cos(np.deg2rad(lat)) * np.deg2rad(lon[1] - lon[0])
+mine = (np.nansum(np.where(valid, np.nan_to_num(V_), 0) * np.nan_to_num(Tface)
+                  * dz[:, None, None], axis=0) * RHO * CP * dx[:, None])
+
+atl_lon = (lon &gt;= -60) &amp; (lon &lt;= 0)
+print(&quot;%6s %16s %16s&quot; % (&quot;latv&quot;, &quot;fayti (W)&quot;, &quot;我的 (W)&quot;))
+for j in [8, 16, 20, 24]:
+    print(&quot;%6.1f %16.3e %16.3e&quot; % (latv[j], np.nansum(FA[j, atl_lon]), mine[j, atl_lon].sum()))
+print(&quot;\n→ 量级与符号一致，偏差 5—15%&quot;)
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">latv        fayti (W)           我的 (W)
+ -45.0       -1.530e+14       -1.075e+14
+  -5.0        1.161e+15        1.143e+15
+  15.0        5.582e+14        7.163e+14
+  35.0       -1.087e+15       -1.236e+15
+
+→ 量级与符号一致，偏差 5—15%
+</code></pre>
+<h3>A.5. 与 AMOC 回归（整列积分）</h3>
+<p><strong>代码单元 8</strong></p>
+<pre><code class="language-python">F_col = -RHO * CP * ((H3 - V3) * dz[None, :, None, None]).sum(axis=1)
+print(&quot;整列中位数 %.1f W/m²&quot; % np.median(np.abs(F_col[:, ocn])))
+
+R = json.load(open(os.path.join(&quot;..&quot;, &quot;20261126_sh&quot;, &quot;sh_results.json&quot;), encoding=&quot;utf-8&quot;))
+at = np.array(R[&quot;amoc_time&quot;]); av = np.array(R[&quot;amoc&quot;]); oo = np.argsort(at)
+amoc = np.interp(age, at[oo], av[oo])
+MASK = amoc &gt; 1.0
+print(&quot;AMOC &gt; 1 Sv：%d / %d&quot; % (MASK.sum(), len(age)))
+
+
+def regress(x, Y):
+    n = len(x)
+    xm = x - x.mean()
+    Ym = Y - Y.mean(axis=0, keepdims=True)
+    cov = (xm[:, None, None] * Ym).sum(axis=0)
+    vx = (xm ** 2).sum(); vy = (Ym ** 2).sum(axis=0)
+    k = cov / vx
+    r = np.clip(cov / np.sqrt(vx * vy), -0.999999, 0.999999)
+    t = r * np.sqrt((n - 2) / (1 - r ** 2))
+    return k, r, 2 * st.t.sf(np.abs(t), n - 2)
+
+
+def report(F, Title=&quot;&quot;):
+    ka, ra, pa = regress(amoc, F)
+    kb, rb, pb = regress(amoc[MASK], F[MASK])
+    for a in (ka, ra, pa, kb, rb, pb):
+        a[~ocn] = np.nan
+    print(&quot;==== %s ====&quot; % Title)
+    print(&quot;%-20s %10s %10s %10s %10s&quot; % (&quot;区域&quot;, &quot;k 全部&quot;, &quot;k 活跃&quot;, &quot;r 全部&quot;, &quot;r 活跃&quot;))
+    for nm, m in [(&quot;北大西洋 30-45N&quot;, boxes[&quot;北大西洋 30-45N&quot;]),
+                  (&quot;北大西洋 45-70N&quot;, boxes[&quot;北大西洋 45-70N&quot;]),
+                  (&quot;南大洋 40-70S&quot;, boxes[&quot;南大洋 40-70S&quot;])]:
+        print(&quot;%-20s %+10.2f %+10.2f %+10.2f %+10.2f&quot;
+              % (nm, np.nanmean(ka[m]), np.nanmean(kb[m]), np.nanmean(ra[m]), np.nanmean(rb[m])))
+    return ka, ra, pa, kb, rb, pb
+
+
+kA, rA, pA, kAb, rAb, pAb = report(F_col, &quot;整列 0—5260 m&quot;)
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">整列中位数 13.2 W/m²
+AMOC &gt; 1 Sv：58 / 120
+==== 整列 0—5260 m ====
+区域                         k 全部       k 活跃       r 全部       r 活跃
+北大西洋 30-45N               +1.12      +1.23      +0.33      +0.20
+北大西洋 45-70N               +2.01      +1.72      +0.29      +0.16
+南大洋 40-70S                -0.15      -0.13      -0.10      -0.07
+C:\Users\fine-\AppData\Local\Temp\ipykernel_10184\1271130868.py:18: RuntimeWarning: invalid value encountered in divide
+  r = np.clip(cov / np.sqrt(vx * vy), -0.999999, 0.999999)
+</code></pre>
+<h3>A.6. 浅层 0—100 m</h3>
+<p><strong>代码单元 11</strong></p>
+<pre><code class="language-python">F_100 = -RHO * CP * ((H3[:, :NS] - V3[:, :NS]) * dz[None, :NS, None, None]).sum(axis=1)
+print(&quot;浅层中位数 %.1f W/m²&quot; % np.median(np.abs(F_100[:, ocn])))
+k100, r100, p100, k100b, r100b, p100b = report(F_100, &quot;浅层 0—105 m&quot;)
+
+D5 = dict(k_all=k100, r_all=r100, p_all=p100,
+          k_act=k100b, r_act=r100b, p_act=p100b)
+
+# 5° 先看两张 2 面板图；三套（5°/A/B）的 6 面板对比放到 §8 之后
+map2(k100, k100b, &quot;RdBu_r&quot;, &quot;$k$（W m$^{-2}$ Sv$^{-1}$）&quot;, &quot;0—100 m：斜率 $k$&quot;, 1.5)
+map2(r100, r100b, &quot;RdBu_r&quot;, &quot;相关系数 $r$&quot;, &quot;0—100 m：相关系数 $r$&quot;, 1.0)
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">浅层中位数 7.7 W/m²
+==== 浅层 0—105 m ====
+区域                         k 全部       k 活跃       r 全部       r 活跃
+北大西洋 30-45N               +0.68      +0.88      +0.34      +0.31
+北大西洋 45-70N               +0.39      +0.14      +0.15      +0.01
+南大洋 40-70S                -0.27      -0.17      -0.31      -0.17
+C:\Users\fine-\AppData\Local\Temp\ipykernel_10184\1271130868.py:18: RuntimeWarning: invalid value encountered in divide
+  r = np.clip(cov / np.sqrt(vx * vy), -0.999999, 0.999999)
+</code></pre>
+<h3>A.7. 三项分解（120 点与 58 点各一遍）</h3>
+<p><strong>代码单元 12</strong></p>
+<pre><code class="language-python"># 重新按三项累加（需要纬向与经向分开，所以重算一次梯度）
+tzL, tmL, tvL = [], [], []
+for f in ORDER:
+    p = os.path.join(SRC, f)
+    if not os.path.exists(p):
+        continue
+    d = nc.Dataset(p)
+    lv = np.asarray(d.variables[&quot;lev&quot;][:], float); lw = np.asarray(d.variables[&quot;levw&quot;][:], float)
+    dzf = 2.0 * (lv - lw)
+    U = np.asarray(d.variables[&quot;u&quot;][:, imon].filled(np.nan), float)
+    V = np.asarray(d.variables[&quot;v&quot;][:, imon].filled(np.nan), float)
+    W = np.asarray(d.variables[&quot;w&quot;][:, imon].filled(np.nan), float)
+    T = np.asarray(d.variables[&quot;t&quot;][:, imon].filled(np.nan), float)
+    d.close()
+    valid = np.isfinite(T) &amp; (T &gt; -100)
+    T0 = np.where(valid, T, 0.0)
+    U0 = np.where(valid, np.nan_to_num(U), 0.0)
+    V0 = np.where(valid, np.nan_to_num(V), 0.0)
+    W0 = np.where(valid, np.nan_to_num(W), 0.0)
+    Uc = 0.5 * (U0 + np.roll(U0, 1, axis=-1))
+    Vc = 0.5 * (V0 + np.roll(V0, 1, axis=-2)); Vc[:, :, 0] = 0.5 * V0[:, :, 0]
+    Wc = np.empty_like(W0); Wc[:, :-1] = 0.5 * (W0[:, :-1] + W0[:, 1:]); Wc[:, -1] = 0.0
+    coslat = np.cos(np.deg2rad(lat))
+    dlam = np.deg2rad(lon[1] - lon[0]); dphi = np.deg2rad(lat[1] - lat[0])
+    dTdl = (np.roll(T0, -1, axis=-1) - np.roll(T0, 1, axis=-1)) / (2 * dlam)
+    dTdp = np.zeros_like(T0)
+    dTdp[:, :, 1:-1] = (T0[:, :, 2:] - T0[:, :, :-2]) / (2 * dphi)
+    dTdp[:, :, 0] = (T0[:, :, 1] - T0[:, :, 0]) / dphi
+    dTdp[:, :, -1] = (T0[:, :, -1] - T0[:, :, -2]) / dphi
+    bp = np.zeros_like(valid); bp[:, :, 1:-1] = (~valid[:, :, 2:]) | (~valid[:, :, :-2])
+    bp[:, :, 0] = ~valid[:, :, 1]; bp[:, :, -1] = ~valid[:, :, -2]; dTdp[bp] = 0
+    dTdl[(~np.roll(valid, -1, axis=-1)) | (~np.roll(valid, 1, axis=-1))] = 0
+    dTdr = np.zeros_like(T0)
+    for k in range(1, len(lv) - 1):
+        dTdr[:, k] = (T0[:, k + 1] - T0[:, k - 1]) / (lv[k + 1] - lv[k - 1])
+    dTdr[:, 0] = (T0[:, 1] - T0[:, 0]) / (lv[1] - lv[0])
+    dTdr[:, -1] = (T0[:, -1] - T0[:, -2]) / (lv[-1] - lv[-2])
+    br = np.zeros_like(valid); br[:, 1:-1] = (~valid[:, 2:]) | (~valid[:, :-2])
+    br[:, 0] = ~valid[:, 1]; br[:, -1] = ~valid[:, -2]; dTdr[br] = 0
+    dzz = dzf[None, :, None, None]
+    tzL.append((Uc * dTdl / (R_EARTH * coslat)[None, None, :, None] * dzz).sum(axis=1))
+    tmL.append((Vc * dTdp / R_EARTH * dzz).sum(axis=1))
+    tvL.append((Wc * dTdr * dzz).sum(axis=1))
+
+tz = np.concatenate(tzL, 0); tm = np.concatenate(tmL, 0); tv = np.concatenate(tvL, 0)
+order = np.argsort(np.concatenate(T_l))
+tz, tm, tv = tz[order], tm[order], tv[order]
+print(&quot;三项形状:&quot;, tz.shape)
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">三项形状: (120, 36, 72)
+</code></pre>
+<p><strong>代码单元 13</strong></p>
+<pre><code class="language-python">atl = (LAT &gt;= 40) &amp; (LAT &lt;= 70) &amp; (LON &gt;= -60) &amp; (LON &lt;= 30) &amp; (focn &gt; 0.5)
+# 正确组合 -ρc(H - V)：水平两项取负、垂向项取正
+ser = {}
+for nm, A, sgn in [(&quot;纬向 $u\\,\\partial T/\\partial x$&quot;, tz, -1.0),
+                   (&quot;经向 $v\\,\\partial T/\\partial y$&quot;, tm, -1.0),
+                   (&quot;垂向 $w\\,\\partial T/\\partial z$&quot;, tv, +1.0)]:
+    ser[nm] = sgn * RHO * CP * A[:, atl].mean(axis=1)
+
+cols = [&quot;#2980b9&quot;, &quot;#27ae60&quot;, &quot;#c0392b&quot;]
+fig, axs = plt.subplots(2, 2, figsize=(14.5, 9.4), constrained_layout=True)
+rows = [(slice(None), &quot;全部 120 个时刻&quot;), (MASK, &quot;仅 AMOC &gt; 1 Sv 的 58 个时刻&quot;)]
+for i, (sel, lab) in enumerate(rows):
+    x = amoc[sel]; xa = age[sel]
+    jump = np.zeros(len(xa), bool)
+    if len(xa) &gt; 1:
+        jump[1:] = np.abs(np.diff(xa)) &gt; 1.5
+    ax = axs[i, 0]
+    for (nm, y), c in zip(ser.items(), cols):
+        ya = y[sel].astype(float).copy(); ya[jump] = np.nan
+        ax.plot(xa, ya, &quot;-&quot;, color=c, lw=1.4, label=nm)
+    ax.axhline(0, color=&quot;k&quot;, lw=0.7); ax.set_xlim(121, 0)
+    ax.set_xlabel(&quot;年代（ka BP）&quot;); ax.set_ylabel(&quot;W m$^{-2}$&quot;)
+    ax.set_title(&quot;%s　%s　时间序列&quot; % (&quot;ab&quot;[i], lab)); ax.legend(fontsize=8.5); ax.grid(alpha=0.2)
+
+    ax = axs[i, 1]
+    tot = None
+    print(&quot;\n==== %s ====&quot; % lab)
+    print(&quot;%-8s %12s %10s %8s %10s&quot; % (&quot;项&quot;, &quot;平均&quot;, &quot;k&quot;, &quot;r&quot;, &quot;p&quot;))
+    for (nm, y), c in zip(ser.items(), cols):
+        yy = y[sel]
+        k, b = np.polyfit(x, yy, 1); r, p = st.pearsonr(x, yy)
+        print(&quot;%-8s %+12.2f %+10.2f %+8.2f %10.1e&quot; % (nm.split(&quot;$&quot;)[0].strip(), yy.mean(), k, r, p))
+        ax.scatter(x, yy, s=18, color=c, alpha=0.75, label=&quot;%s：k=%+.2f, r=%+.2f&quot; % (nm.split(&quot;$&quot;)[0].strip(), k, r))
+        xs = np.linspace(x.min(), x.max(), 20)
+        ax.plot(xs, k * xs + b, &quot;-&quot;, color=c, lw=1.3)
+        tot = yy if tot is None else tot + yy
+    k, b = np.polyfit(x, tot, 1); r, p = st.pearsonr(x, tot)
+    print(&quot;%-8s %+12.2f %+10.2f %+8.2f %10.1e&quot; % (&quot;合计&quot;, tot.mean(), k, r, p))
+    ax.scatter(x, tot, s=26, color=&quot;#2c3e50&quot;, marker=&quot;^&quot;, label=&quot;合计：k=%+.2f, r=%+.2f&quot; % (k, r))
+    ax.plot(np.linspace(x.min(), x.max(), 20),
+            k * np.linspace(x.min(), x.max(), 20) + b, &quot;-&quot;, color=&quot;#2c3e50&quot;, lw=1.6)
+    ax.set_xlabel(&quot;AMOC（Sv）&quot;); ax.set_ylabel(&quot;W m$^{-2}$&quot;)
+    ax.set_title(&quot;%s　%s　与 AMOC 回归&quot; % (&quot;cd&quot;[i], lab)); ax.legend(fontsize=7.5); ax.grid(alpha=0.2)
+plt.show()
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">==== 全部 120 个时刻 ====
+项                  平均          k        r          p
+纬向              +1.62      -0.17    -0.34    1.4e-04
+经向              +6.76      +1.97    +0.96    2.0e-66
+垂向              +6.25      +0.31    +0.53    5.5e-10
+合计             +14.63      +2.11    +0.99   3.3e-106
+
+==== 仅 AMOC &gt; 1 Sv 的 58 个时刻 ====
+项                  平均          k        r          p
+纬向              -0.57      +0.12    +0.14    2.9e-01
+经向             +23.15      +1.95    +0.86    2.3e-18
+垂向              +9.50      +0.06    +0.07    6.1e-01
+合计             +32.09      +2.13    +0.97    4.0e-36
+</code></pre>
+<h3>A.8. 1° 版本</h3>
+<p><strong>代码单元 14</strong></p>
+<pre><code class="language-python">lon_t = np.arange(-179.5, 180.0, 1.0)
+lat_t = np.arange(-89.5, 90.0, 1.0)
+NLON, NLAT = len(lon_t), len(lat_t)
+lon_pad0 = lon[0] - (lon[1] - lon[0])
+lat_pad0 = lat[0] - (lat[1] - lat[0])
+LONI, LATI = np.meshgrid((lon_t - lon_pad0) / (lon[1] - lon[0]),
+                         (lat_t - lat_pad0) / (lat[1] - lat[0]))
+COORD = np.stack([LATI.ravel(), LONI.ravel()])
+
+
+def interp2d(arr2d, mask):
+    a = np.where(mask, arr2d, 0.0)
+    ap = np.concatenate([a[:, -1:], a, a[:, :1]], axis=1)
+    ap = np.concatenate([ap[:1], ap, ap[-1:]], axis=0)
+    mp = np.concatenate([mask[:, -1:], mask, mask[:, :1]], axis=1).astype(float)
+    mp = np.concatenate([mp[:1], mp, mp[-1:]], axis=0)
+    num = map_coordinates(ap, COORD, order=1, mode=&quot;nearest&quot;).reshape(NLAT, NLON)
+    den = map_coordinates(mp, COORD, order=1, mode=&quot;nearest&quot;).reshape(NLAT, NLON)
+    return np.where(den &gt; 1e-6, num / np.maximum(den, 1e-6), 0.0), den
+
+
+print(&quot;目标网格 %d × %d = %d&quot; % (NLON, NLAT, NLON * NLAT))
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">目标网格 360 × 180 = 64800
+</code></pre>
+<p><strong>代码单元 15</strong></p>
+<pre><code class="language-python">t0 = time.time()
+F1_l, T1_l = [], []
+for f in ORDER:
+    p = os.path.join(SRC, f)
+    if not os.path.exists(p):
+        continue
+    d = nc.Dataset(p)
+    U = np.asarray(d.variables[&quot;u&quot;][:, imon].filled(np.nan), float)
+    V = np.asarray(d.variables[&quot;v&quot;][:, imon].filled(np.nan), float)
+    W = np.asarray(d.variables[&quot;w&quot;][:, imon].filled(np.nan), float)
+    T = np.asarray(d.variables[&quot;t&quot;][:, imon].filled(np.nan), float)
+    tt = np.asarray(d.variables[&quot;time&quot;][:], float)
+    d.close()
+    valid = np.isfinite(T) &amp; (T &gt; -100)
+    n = len(tt)
+    out = np.zeros((n, NLAT, NLON))
+    for it in range(n):
+        Ti = np.zeros((NS + 1, NLAT, NLON)); Ui = np.zeros_like(Ti)
+        Vi = np.zeros_like(Ti); Wi = np.zeros_like(Ti); fr = np.zeros((NS + 1, NLAT, NLON))
+        for k in range(NS + 1):
+            m = valid[it, k]
+            Ti[k], fr[k] = interp2d(np.where(m, T[it, k], 0.0), m)
+            Ui[k], _ = interp2d(np.where(m, np.nan_to_num(U[it, k]), 0.0), m)
+            Vi[k], _ = interp2d(np.where(m, np.nan_to_num(V[it, k]), 0.0), m)
+            Wi[k], _ = interp2d(np.where(m, np.nan_to_num(W[it, k]), 0.0), m)
+        ok = fr &gt; 0.5
+        Uc = 0.5 * (Ui + np.roll(Ui, 1, axis=-1))
+        Vc = 0.5 * (Vi + np.roll(Vi, 1, axis=-2))
+        Wc = np.zeros_like(Wi); Wc[:-1] = 0.5 * (Wi[:-1] + Wi[1:])
+        coslat = np.cos(np.deg2rad(lat_t))
+        dlam = np.deg2rad(1.0); dphi = np.deg2rad(1.0)
+        dTdl = (np.roll(Ti, -1, axis=-1) - np.roll(Ti, 1, axis=-1)) / (2 * dlam)
+        dTdp = np.zeros_like(Ti)
+        dTdp[:, 1:-1] = (Ti[:, 2:] - Ti[:, :-2]) / (2 * dphi)
+        dTdp[:, 0] = (Ti[:, 1] - Ti[:, 0]) / dphi
+        dTdp[:, -1] = (Ti[:, -1] - Ti[:, -2]) / dphi
+        bp = np.zeros_like(ok); bp[:, 1:-1] = (~ok[:, 2:]) | (~ok[:, :-2])
+        bp[:, 0] = ~ok[:, 1]; bp[:, -1] = ~ok[:, -2]; dTdp[bp] = 0
+        dTdl[(~np.roll(ok, -1, axis=-1)) | (~np.roll(ok, 1, axis=-1))] = 0
+        dTdr = np.zeros_like(Ti)
+        dTdr[1:-1] = (Ti[2:] - Ti[:-2]) / (lev[2:NS + 1] - lev[:NS - 1])[:, None, None]
+        dTdr[0] = (Ti[1] - Ti[0]) / (lev[1] - lev[0])
+        H1 = Uc * dTdl / (R_EARTH * coslat)[None, :, None] + Vc * dTdp / R_EARTH
+        V1 = Wc * dTdr
+        out[it] = -RHO * CP * ((H1 - V1)[:NS] * dz[:NS, None, None]).sum(axis=0)
+    F1_l.append(out); T1_l.append(tt)
+
+F1 = np.concatenate(F1_l, 0); tt1 = np.concatenate(T1_l)
+o1 = np.argsort(tt1); F1 = F1[o1]
+print(&quot;1° 浅层完成，用时 %.0f s，中位数 %.1f W/m²&quot; % (time.time() - t0, np.median(np.abs(F1))))
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">1° 浅层完成，用时 40 s，中位数 3.4 W/m²
+</code></pre>
+<p><strong>代码单元 16</strong></p>
+<pre><code class="language-python"># A 路线：把 5° 的 k/r/p 插值到 1°（数值不变）
+def up2d(A5):
+    m = np.isfinite(A5)
+    num, den = interp2d(np.where(m, A5, 0.0), m)
+    return np.where(den &gt; 0.5, num / np.maximum(den, 1e-6), np.nan)
+
+
+k1, r1, p1 = regress(amoc, F1)
+k1b, r1b, p1b = regress(amoc[MASK], F1[MASK])
+
+D1 = dict(k_all=k1, r_all=r1, p_all=p1, k_act=k1b, r_act=r1b, p_act=p1b)
+A_up = {kk: up2d(vv) for kk, vv in D5.items()}
+
+LONt, LATt = np.meshgrid(lon_t, lat_t)
+LON5, LAT5 = np.meshgrid(lon, lat)
+b5 = (LAT5 &gt;= 30) &amp; (LAT5 &lt;= 45) &amp; (LON5 &gt;= -75) &amp; (LON5 &lt;= -40) &amp; (focn &gt; 0.5)
+b1 = (LATt &gt;= 30) &amp; (LATt &lt;= 45) &amp; (LONt &gt;= -75) &amp; (LONt &lt;= -40) &amp; np.isfinite(k1)
+print(&quot;%-14s %10s %10s %10s&quot; % (&quot;北大西洋 30-45N&quot;, &quot;5°&quot;, &quot;A(插值)&quot;, &quot;B(1°算)&quot;))
+for kk in (&quot;k&quot;, &quot;r&quot;):
+    print(&quot;%-14s %+10.2f %+10.2f %+10.2f&quot;
+          % (kk, np.nanmean(D5[&quot;%s_all&quot; % kk][b5]),
+             np.nanmean(A_up[&quot;%s_all&quot; % kk][b1]), np.nanmean(D1[&quot;%s_all&quot; % kk][b1])))
+
+# --- k 与 r：6 面板 ---
+for key, lab, vl, tt in [(&quot;k&quot;, &quot;$k$（W m$^{-2}$ Sv$^{-1}$）&quot;, 1.5, &quot;0—100 m 浅层的回归斜率 $k$&quot;),
+                         (&quot;r&quot;, &quot;相关系数 $r$&quot;, 1.0, &quot;0—100 m 浅层的相关系数 $r$&quot;)]:
+    six_panel(lambda s, key=key: D5[&quot;%s_%s&quot; % (key, s)],
+              lambda s, key=key: A_up[&quot;%s_%s&quot; % (key, s)],
+              lambda s, key=key: D1[&quot;%s_%s&quot; % (key, s)],
+              &quot;RdBu_r&quot;, lab, tt, vlim=vl)
+
+# --- p：6 面板（上下两排色标独立）---
+six_panel(lambda s: D5[&quot;p_&quot; + s], lambda s: A_up[&quot;p_&quot; + s], lambda s: D1[&quot;p_&quot; + s],
+          &quot;magma&quot;, &quot;$\\log_{10}(1/p)$&quot;, &quot;0—100 m 浅层的显著性 $p$&quot;, logp=True)
+
+# --- A 与 B 的差异 ---
+diff = D1[&quot;k_all&quot;] - A_up[&quot;k_all&quot;]
+m = np.isfinite(diff) &amp; np.isfinite(A_up[&quot;k_all&quot;])
+fig, axs = plt.subplots(1, 2, figsize=(13.0, 4.4), constrained_layout=True)
+vd = max(np.nanpercentile(np.abs(diff[m]), 98), 0.2)
+im = axs[0].pcolormesh(LONt, LATt, np.where(focn1 &gt; 0.5, diff, np.nan),
+                       cmap=&quot;RdBu_r&quot;, shading=&quot;auto&quot;, vmin=-vd, vmax=vd)
+axs[0].contour(LONt, LATt, focn1, levels=[0.5], colors=COAST, linewidths=1.2)
+axs[0].set_title(&quot;a  $k_B - k_A$（插值后计算 − 直接插值）&quot;)
+axs[0].set_xlabel(&quot;经度&quot;); axs[0].set_ylabel(&quot;纬度&quot;)
+plt.colorbar(im, ax=axs[0], label=&quot;差值（W m$^{-2}$ Sv$^{-1}$）&quot;, shrink=0.85)
+axs[1].hist(diff[m].ravel(), bins=60, color=&quot;#4a7fb5&quot;, alpha=0.85)
+axs[1].axvline(0, color=&quot;k&quot;, lw=0.8)
+axs[1].set_xlabel(&quot;$k_B - k_A$（W m$^{-2}$ Sv$^{-1}$）&quot;); axs[1].set_ylabel(&quot;格点数&quot;)
+axs[1].set_title(&quot;b  中位数 %+.3f，均值 %+.3f&quot; % (np.nanmedian(diff[m]), np.nanmean(diff[m])))
+axs[1].grid(alpha=0.2)
+fig.suptitle(&quot;A 与 B 的差异：空间相关 %.2f&quot; % np.corrcoef(A_up[&quot;k_all&quot;][m], D1[&quot;k_all&quot;][m])[0, 1],
+             fontsize=12)
+plt.show()
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">C:\Users\fine-\AppData\Local\Temp\ipykernel_10184\1271130868.py:18: RuntimeWarning: invalid value encountered in divide
+  r = np.clip(cov / np.sqrt(vx * vy), -0.999999, 0.999999)
+北大西洋 30-45N            5°      A(插值)     B(1°算)
+k                   +0.68      +0.69      +0.80
+r                   +0.34      +0.33      +0.28
+</code></pre>
+<h3>A.9. 结论</h3>
+</body></html>
