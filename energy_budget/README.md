@@ -16,8 +16,9 @@ $$\left(\frac{\partial\epsilon}{\partial t}\right)_{\rm stream}=-\nabla\cdot(\ve
 | 文件 | 说明 |
 |---|---|
 | `报告_能流散度.md` | 完整报告（Markdown 源），含附录 A 的全部代码与输出 |
-| `报告_能流散度_网页版.html` | 同上，公式用 MathJax 渲染 |
 | `20261130_能流散度.ipynb` | Jupyter notebook，**覆盖全部计算过程**，可直接重跑 |
+| `20261130_能流散度.html` | notebook 导出网页版（含 10 张图与全部代码）|
+| `报告_能流散度_网页版.html` | 报告网页版，公式用 MathJax 渲染 |
 
 ### 图件 `figures/`
 
@@ -43,7 +44,7 @@ $$\left(\frac{\partial\epsilon}{\partial t}\right)_{\rm stream}=-\nabla\cdot(\ve
 | `adv1_100_1deg.npz` | 1° 浅层（0—105 m）垂直积分 | (120, 180, 360) |
 | `F_full5.npy.npz` | 5° 整列 $-\rho c_p\int(H-V)\,dz$，W/m² | (120, 36, 72) |
 | `F_100_5.npy.npz` | 5° 浅层 $-\rho c_p\int(H-V)\,dz$，W/m² | (120, 36, 72) |
-| `terms_5deg_full.npz` | 三项分解的原始量（`tz`/`tm`/`tv`）| (120, 36, 72) × 3 |
+| `terms_5deg_full.npz` | 三项分解的原始量（`tz` / `tm` / `tv`）| (120, 36, 72) × 3 |
 | `reg_col.npz` | 整列回归结果（$k,r,p$ × 两组）| — |
 | `reg_100.npz` | 浅层 5° 回归结果 | — |
 | `reg1_100.npz` | 浅层 1° 重算结果（B 路线）| — |
@@ -52,7 +53,60 @@ $$\left(\frac{\partial\epsilon}{\partial t}\right)_{\rm stream}=-\nabla\cdot(\ve
 | `ocn_meta.json` | 时间轴、层深、层厚等元数据 | — |
 | `terms_stats.json` | 三项分解的统计量（两组）| — |
 
-> 大文件已转成 float32 + `savez_compressed`，目录总大小约 **62 MB**。
+---
+
+## 关于断点文件的压缩
+
+原始中间结果直接用 `np.save` 存成 `.npy`，最大的两个各 **59 MB**，四个回归结果各 3 MB，
+整体接近 **106 MB**，不适合直接放进 Git 仓库。
+因此统一做了两步处理：**精度降到 float32** + **`savez_compressed` 压缩**。
+
+| 原始文件 | 原始大小 | 仓库中的文件 | 压缩后 | 处理方式 |
+|---|---:|---|---:|---|
+| `adv1_100.npy` | 59.3 MB | `adv1_100_1deg.npz` | **19.1 MB** | float64→float32 + 压缩 |
+| `adv3d.npy` | 27.3 MB | `adv3d_5deg_full.npz` | **15.4 MB** | 原本就是 float32，仅压缩 |
+| `terms.npz` | 7.1 MB | `terms_5deg_full.npz` | **2.2 MB** | float64→float32 + 压缩 |
+| `F_full5.npy` | 2.4 MB | `F_full5.npy.npz` | **0.8 MB** | float64→float32 + 压缩 |
+| `F_100_5.npy` | 2.4 MB | `F_100_5.npy.npz` | **0.8 MB** | float64→float32 + 压缩 |
+| `adv_int.npy` | 2.4 MB | `adv_int_5deg_full.npz` | **0.8 MB** | float64→float32 + 压缩 |
+| `regA_100.npz` | 3.1 MB | `regA_100.npz` | **0.9 MB** | float64→float32 + 压缩 |
+| `reg1_100.npz` | 3.1 MB | `reg1_100.npz` | **1.1 MB** | float64→float32 + 压缩 |
+| `reg_col.npz` / `reg_100.npz` | 0.13 MB | 同名 | **0.04 MB** | float64→float32 + 压缩 |
+
+**目录总大小从约 106 MB 降到 66 MB**（含 8 张图、notebook 与两个 HTML）。
+
+### 为什么可以降到 float32
+
+| 量 | 物理量级 | float32 相对精度 | 折算绝对误差 |
+|---|---|---|---|
+| 三维 $\vec u\cdot\nabla T$ | $10^{-9}$ K/s | $\sim 6\times10^{-8}$ | $10^{-16}$ K/s |
+| 整列 $-\rho c_p\int(H-V)\,dz$ | $10^{0}$—$10^{1}$ W/m² | $\sim 6\times10^{-8}$ | $10^{-6}$ W/m² |
+| 回归斜率 $k$ | $10^{0}$ W m⁻² Sv⁻¹ | $\sim 6\times10^{-8}$ | $10^{-7}$ W m⁻² Sv⁻¹ |
+
+**float32 的舍入误差比物理信号的精度低 6—7 个数量级**，对任何结论都没有影响。
+
+更关键的是：$k$、$r$、$p$ 这些**最终统计量本身就在 `reg_*.npz` 里**，
+不受中间场精度影响；压缩只影响"从原始三维场重新计算"时的输入品质。
+
+### 怎么读
+
+```python
+import numpy as np
+
+# 单数组的 npz 包装，键名为 "data"
+adv = np.load("checkpoints/adv3d_5deg_full.npz")["data"]      # (120, 23, 36, 72) float32
+f   = np.load("checkpoints/F_full5.npy.npz")["data"]          # (120, 36, 72) float32
+
+# 多数组的 npz，键名保留原样
+reg = np.load("checkpoints/reg_col.npz")
+print(reg.files)      # ['k_all', 'r_all', 'p_all', 'k_act', 'r_act', 'p_act']
+```
+
+> **注意** `.npy.npz` 这个双重后缀是刻意的——提醒你它是**被 npz 包装过的 npy**，
+> 读的时候要加 `["data"]`，不能直接 `np.load` 当数组用。
+
+**如果需要 float64 原件**：本地分析目录（`analysis/20261130_energy/`）里保留着未压缩的 `.npy`。
+仓库里的是"够用且能进 Git"的版本；需要严格复现数值时用本地原件。
 
 ---
 
@@ -97,8 +151,10 @@ $$\left(\frac{\partial\epsilon}{\partial t}\right)_{\rm stream}=-\nabla\cdot(\ve
 ### 方式一：用断点文件（不需要原始数据）
 
 ```python
+import json
 import numpy as np
-d = np.load("checkpoints/adv3d_5deg_full.npz")["data"]      # (120,23,36,72) K/s
+
+adv = np.load("checkpoints/adv3d_5deg_full.npz")["data"]     # (120,23,36,72) K/s
 meta = json.load(open("checkpoints/ocn_meta.json"))
 ```
 
@@ -113,19 +169,21 @@ meta = json.load(open("checkpoints/ocn_meta.json"))
 
 ## 两个必须注意的坑
 
-**1. `_FillValue = -9999`**
+### 1. `_FillValue = -9999`
 
 `ocn.nc` 里**陆地与海底以下**的格点都填 `-9999`。若只用海表 `f_ocn` 做二维掩膜，
 边界处会制造上万 K 的虚假梯度，实测把能流散度放大到 2000 W/m² 量级（真值应是几十）。
 
 **必须用 `t > -100` 构造三维掩膜。**
 
-**2. 垂向项的符号**
+### 2. 垂向项的符号
 
 $\partial T/\partial r=-\partial T/\partial\zeta$（$r$ 向上、$\zeta$ 向下），
 所以 $\vec u\cdot\nabla T$ 的垂向项是 $-w\,\partial T/\partial\zeta$，
-**不是** $+w\,\partial T/\partial\zeta$。这一处写错会让整列结果反号，
-而且两种符号的量级都合理、无法靠量级判断——**必须用独立观测量（`flx`）定标**。
+**不是** $+w\,\partial T/\partial\zeta$。
+
+这一处写错会让整列结果反号，而且**两种符号的量级都合理、无法靠量级判断**——
+**必须用独立观测量（`flx`）定标**。
 
 ---
 
