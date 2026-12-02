@@ -3,7 +3,7 @@
 CLIMBER-X 地球系统模式的一个规定冰盖瞬态试验：以 Tarasov GLAC-1D 重建冰盖作为边界条件，
 从 122 ka BP 积分到 0 BP，共 122,000 个模式年。
 
-本仓库收录该实验的**全部控制文件**，供审阅与复现。
+本仓库收录该实验的**控制文件**与**分析交付物**，供审阅与复现。
 
 ---
 
@@ -13,8 +13,12 @@ CLIMBER-X 地球系统模式的一个规定冰盖瞬态试验：以 Tarasov GLAC
 |---|---|
 | [controls/spinup_122kaBP_5000yr/](controls/spinup_122kaBP_5000yr/) | 气候预热：122 ka 固定边界，5,000 年 |
 | [controls/transient_122kaBP_to_0BP/](controls/transient_122kaBP_to_0BP/) | 正式模拟：122 ka → 0 BP，13 段链式续跑 |
+| [recon_comparison/](recon_comparison/) | 全球平均温度 vs 三条重建（Snyder 2016、Clark 2024、Osman 2021） |
+| [lgm_sst_comparison/](lgm_sst_comparison/) | LGM 海表温度空间型 vs MARGO (2009) |
+| [energy_budget/](energy_budget/) | 海洋能量通量散度与 AMOC 的回归分析 |
 
-两个目录各有一份 README，说明该阶段的实验目的、模块开关、边界条件与复现步骤。
+每个目录各有一份 README，说明数据来源、方法与复现步骤；分析类目录里同时提供
+**可执行 notebook（.ipynb）**、**HTML 导出**、**Markdown 报告**与**原始数据**。
 
 ---
 
@@ -27,9 +31,30 @@ CLIMBER-X 地球系统模式的一个规定冰盖瞬态试验：以 Tarasov GLAC
 
 ---
 
+## 分析交付物说明
+
+分析目录里的三类文件是同一套内容的三种形态：
+
+| 形态 | 用途 |
+|---|---|
+| `.md` | 结论与公式，便于复制进论文 |
+| `.ipynb` | 已执行，含代码、LaTeX 公式与图，可一键复跑 |
+| `.html` | 自包含（图内嵌），浏览器直接打开，无需环境 |
+
+所有数据处理步骤都用 LaTeX 公式写明（变量选取、掩膜、时间/空间平均、异常定义、
+格点匹配、统计量、校正），公式与代码一一对应。
+
+> `lgm_sst_comparison` 与 `recon_comparison` 的 HTML 用 MathJax CDN 渲染公式，
+> **离线打开会看到 LaTeX 源码**；离线阅读请用 `.ipynb` 或 `.md`。
+
+---
+
 ## 说明
 
-本仓库只含控制文件，不含模式输出与强迫数据（体积过大）。
-二进制 `climber.x` 的 SHA256 与各段 namelist 哈希见各目录下的 `actual_controls.sha256`。
+控制文件与全部 `*_par.nml` 在各 `controls/` 子目录；二进制 `climber.x` 的 SHA256 与
+各段 namelist 哈希见各目录下的 `actual_controls.sha256`。
+
+模式输出场（`atm.nc` 等，单个 90—460 MB）未上传；分析目录内的 `.nc` 只是为复现分析
+而抽取的小体积 restart（每个 2.9 MB）。
 
 作者：邓白宇（北京大学城市与环境学院）
