@@ -88,14 +88,17 @@ print("锚定偏移：LMR NH %+.2f SH %+.2f | HadCRUT5 NH %+.2f SH %+.2f"
 np.savez_compressed(
     OUT,
     lmr_year=dy, lmr_nh=nh_lmr_d + off_nh_lmr, lmr_sh=sh_lmr_d + off_sh_lmr,
+    lmr_c=(nh_lmr_d + off_nh_lmr) - (sh_lmr_d + off_sh_lmr),
     had_year=hyw, had_nh=nh_had_d + off_nh_had, had_sh=sh_had_d + off_sh_had,
+    had_c=(nh_had_d + off_nh_had) - (sh_had_d + off_sh_had),
     had_nh_lo=nh_had_lod + off_nh_had, had_nh_hi=nh_had_hid + off_nh_had,
     had_sh_lo=sh_had_lod + off_sh_had, had_sh_hi=sh_had_hid + off_sh_had,
     off=np.array([off_nh_lmr, off_sh_lmr, off_nh_had, off_sh_had]))
 
 print("\n写出", OUT)
-print("\n%-6s %8s %8s %8s %8s" % ("年份", "LMR_NH", "LMR_SH", "HAD_NH", "HAD_SH"))
+print("\n%-6s %8s %8s %8s %8s %8s" % ("年份", "LMR_NH", "LMR_SH", "LMR_C", "HAD_NH", "HAD_SH"))
+print("%-6s %8s %8s %8s %8s %8s" % ("", "", "", "", "", ""))
 for y in [1150, 1250, 1450, 1650, 1850, 1950]:
-    print("%-6d %8.2f %8.2f %8.2f %8.2f"
-          % (y, at(dy, nh_lmr_d + off_nh_lmr, y), at(dy, sh_lmr_d + off_sh_lmr, y),
-             at(hyw, nh_had_d + off_nh_had, y), at(hyw, sh_had_d + off_sh_had, y)))
+    a1 = at(dy, nh_lmr_d + off_nh_lmr, y); a2 = at(dy, sh_lmr_d + off_sh_lmr, y)
+    b1 = at(hyw, nh_had_d + off_nh_had, y); b2 = at(hyw, sh_had_d + off_sh_had, y)
+    print("%-6d %8.2f %8.2f %8.2f %8.2f %8.2f" % (y, a1, a2, a1 - a2, b1, b2))
