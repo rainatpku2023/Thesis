@@ -247,3 +247,47 @@ RMSE 1.25 °C、偏差 −0.12 °C、相关 0.948。比全球平均（RMSE ~2.3�
 ```bash
 jupyter notebook 南北半球温度对比.ipynb
 ```
+
+---
+
+## BibTeX
+
+```bibtex
+@article{osman2021,
+  author  = {Osman, Matthew B. and Tierney, Jessica E. and Zhu, Jiang and
+             Tardif, Robert and Hakim, Gregory J. and King, Jonathan and Poulsen, Christopher J.},
+  title   = {Globally resolved surface temperatures since the Last Glacial Maximum},
+  journal = {Nature},
+  year    = {2021},
+  volume  = {599},
+  number  = {7884},
+  pages   = {239--244},
+  doi     = {10.1038/s41586-021-03984-4}
+}
+
+@article{tardif2019,
+  author  = {Tardif, Robert and Hakim, Gregory J. and Perkins, W. A. and Horlick, K. A. and
+             Erb, M. P. and Emile-Geay, Julien and Anderson, D. M. and Steig, Eric J. and Noone, David},
+  title   = {Last Millennium Reanalysis with an expanded proxy database and seasonal proxy modeling},
+  journal = {Climate of the Past},
+  year    = {2019},
+  volume  = {15},
+  number  = {4},
+  pages   = {1251--1273},
+  doi     = {10.5194/cp-15-1251-2019}
+}
+
+@article{morice2021,
+  author  = {Morice, Colin P. and Kennedy, John J. and Rayner, Nick A. and Winn, J. P. and
+             Hogan, E. and Killick, R. E. and Dunn, R. J. H. and Osborn, Tim J. and
+             Jones, P. D. and Simpson, I. R.},
+  title   = {An Updated Assessment of Near-Surface Temperature Change From 1850:
+             The HadCRUT5 Data Set},
+  journal = {Journal of Geophysical Research: Atmospheres},
+  year    = {2021},
+  volume  = {126},
+  number  = {3},
+  pages   = {e2019JD032361},
+  doi     = {10.1029/2019JD032361}
+}
+```
