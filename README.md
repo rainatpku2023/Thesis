@@ -16,6 +16,7 @@ CLIMBER-X 地球系统模式的一个规定冰盖瞬态试验：以 Tarasov GLAC
 | [recon_comparison/](recon_comparison/) | 全球平均温度 vs 三条重建（Snyder 2016、Clark 2024、Osman 2021） |
 | [lgm_sst_comparison/](lgm_sst_comparison/) | LGM 海表温度空间型 vs MARGO (2009) |
 | [energy_budget/](energy_budget/) | 海洋能量通量散度与 AMOC 的回归分析 |
+| [sh_rotation/](sh_rotation/) | 球谐子空间旋转：由 $\{Y_{1,0},Y_{3,0}\}$ 构造新的正交归一基族 |
 
 每个目录各有一份 README，说明数据来源、方法与复现步骤；分析类目录里同时提供
 **可执行 notebook（.ipynb）**、**HTML 导出**、**Markdown 报告**与**原始数据**。

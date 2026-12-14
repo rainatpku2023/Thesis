@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>子空间旋转：{Y10, Y30} 构造的新基</title>
+<script>
+MathJax = { tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+            svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<style>
+body { max-width: 1000px; margin: 2em auto; padding: 0 1.2em;
+       font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+       line-height: 1.8; color: #222; font-size: 15px; }
+h1 { border-bottom: 3px solid #2c3e50; padding-bottom: .3em; }
+h2 { border-bottom: 1px solid #ccc; padding-bottom: .2em; margin-top: 2em; }
+h3 { margin-top: 1.4em; color: #2c3e50; }
+table { border-collapse: collapse; margin: 1em 0; font-size: 14px; }
+th, td { border: 1px solid #bbb; padding: 5px 10px; }
+th { background: #eef2f5; }
+tr:nth-child(even) td { background: #fafafa; }
+code { background: #f4f4f4; padding: 2px 5px; border-radius: 3px; font-size: 13px; }
+pre { background: #f6f8fa; padding: 12px; border-radius: 5px; overflow-x: auto; }
+img { max-width: 100%; display: block; margin: 1em auto; border: 1px solid #ddd; }
+blockquote { border-left: 4px solid #f39c12; margin: 1em 0; padding: .4em 1em;
+             background: #fdf6e3; color: #555; }
+hr { border: none; border-top: 1px solid #ddd; margin: 2em 0; }
+</style>
+</head>
+<body>
+<h1>子空间旋转：由 ${Y_{1,0},,Y_{3,0}}$ 构造新的正交归一基函数</h1>
+<p><strong>用途</strong>：说明实球谐函数可以通过线性组合构造新的正交归一完备基，并给出一个可调的形态族。</p>
+<hr />
+<h2>0. 符号与约定</h2>
+<p>| 符号 | 含义 |
+|---|---|
+| $\varphi$ | 纬度，赤道为 0，北正南负，$\varphi\in[-\pi/2,\pi/2]$ |
+| $\lambda$ | 经度，本初子午线为 0，东正西负，$\lambda\in(-\pi,\pi]$ |
+| $P_l^m(x)$ | 连带 Legendre 函数，<strong>含 Condon–Shortley 相位</strong> $(-1)^m$ |
+| $N_{lm}$ | 归一化系数 $N_{lm}=\sqrt{\dfrac{(2l+1)}{4\pi}\dfrac{(l-|m|)!}{l+|m|!}}$ |
+| $\theta$ | 旋转角（实数），不是极角 |</p>
+<p>实球谐函数（$m=0$ 情形）：</p>
+<p>$$Y_{l,0}(\varphi,\lambda)=N_{l,0},P_l(\sin\varphi)$$</p>
+<hr />
+<h2>1. 两个基函数的显式形式</h2>
+<p>一阶与三阶 Legendre 多项式为</p>
+<p>$$P_1(x)=x,\qquad P_3(x)=\frac{5x^{3}-3x}{2}$$</p>
+<p>代入 $x=\sin\varphi$：</p>
+<p>$$Y_{1,0}(\varphi,\lambda)=\sqrt{\frac{3}{4\pi}},\sin\varphi$$</p>
+<p>$$Y_{3,0}(\varphi,\lambda)=\sqrt{\frac{7}{4\pi}}\cdot\frac{5\sin^{3}\varphi-3\sin\varphi}{2}$$</p>
+<p><strong>两者都与 $\lambda$ 无关</strong>（$m=0$），因此下面所有&quot;权重分布图&quot;都是<strong>纯纬向条带</strong>。</p>
+<h3>1.1 正交归一性</h3>
+<p>$$ \int_{-\pi}^{\pi}!!d\lambda\int_{-\pi/2}^{\pi/2}!!\cos\varphi,d\varphi; Y_{1,0}Y_{3,0}=0,\qquad
+\int Y_{1,0}^{2},d\Omega=\int Y_{3,0}^{2},d\Omega=1 $$</p>
+<hr />
+<h2>2. 子空间内的旋转</h2>
+<p>定义旋转角 $\theta$，令</p>
+<p>$$\boxed{
+\begin{aligned}
+F_1(\varphi,\lambda,\theta)&amp;=\ \ \cos\theta;Y_{1,0}(\varphi,\lambda)+\sin\theta;Y_{3,0}(\varphi,\lambda)\[2pt]
+F_2(\varphi,\lambda,\theta)&amp;=-\sin\theta;Y_{1,0}(\varphi,\lambda)+\cos\theta;Y_{3,0}(\varphi,\lambda)
+\end{aligned}}$$</p>
+<p>写成矩阵形式：</p>
+<p>$$\begin{pmatrix}F_1\ F_2\end{pmatrix}=
+\underbrace{\begin{pmatrix}\cos\theta &amp; \sin\theta\ -\sin\theta &amp; \cos\theta\end{pmatrix}}<em>{\mathbf{R}(\theta)}
+\begin{pmatrix}Y</em>{1,0}\ Y_{3,0}\end{pmatrix},\qquad \mathbf{R}^{\mathsf T}\mathbf{R}=\mathbf{I}$$</p>
+<h3>2.1 新基仍然是正交归一的</h3>
+<p>$$\begin{aligned}
+\int F_1^{2},d\Omega&amp;=\cos^{2}\theta\underbrace{\int Y_{1,0}^{2}}<em>{=1}+\sin^{2}\theta\underbrace{\int Y</em>{3,0}^{2}}<em>{=1}
++2\sin\theta\cos\theta\underbrace{\int Y</em>{1,0}Y_{3,0}}_{=0}=\cos^{2}\theta+\sin^{2}\theta=1\
+\int F_2^{2},d\Omega&amp;=\sin^{2}\theta+\cos^{2}\theta=1\
+\int F_1F_2,d\Omega&amp;=-\sin\theta\cos\theta+\sin\theta\cos\theta=0
+\end{aligned}$$</p>
+<p>即</p>
+<p>$$\int F_i F_j,d\Omega=\delta_{ij}$$</p>
+<p><strong>并且 $F_1,F_2$ 与任何未参与组合的 $Y_{lm}$（$m\ne0$、$l\ne1,3$）仍然正交</strong>，因为后者与 $Y_{1,0}$、$Y_{3,0}$ 都正交。所以替换之后，<strong>整个本征函数集合仍然正交归一完备</strong>。</p>
+<h3>2.2 成分比例（Parseval）</h3>
+<p>归一化后，$l=1$ 与 $l=3$ 的成分占比就是系数的平方：</p>
+<p>$$p_{l=1}=\cos^{2}\theta,\qquad p_{l=3}=\sin^{2}\theta,\qquad p_{l=1}+p_{l=3}=1$$</p>
+<table>
+<thead>
+<tr>
+  <th>$\theta$</th>
+  <th>$0$</th>
+  <th>$\pi/12$</th>
+  <th>$\pi/6$</th>
+  <th>$\pi/4$</th>
+  <th>$\pi/3$</th>
+  <th>$5\pi/12$</th>
+  <th>$\pi/2$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>角度</td>
+  <td>0°</td>
+  <td>15°</td>
+  <td>30°</td>
+  <td>45°</td>
+  <td>60°</td>
+  <td>75°</td>
+  <td>90°</td>
+</tr>
+<tr>
+  <td>$p_{l=1}=\cos^2\theta$</td>
+  <td><strong>1.000</strong></td>
+  <td>0.933</td>
+  <td>0.750</td>
+  <td>0.500</td>
+  <td>0.250</td>
+  <td>0.067</td>
+  <td><strong>0.000</strong></td>
+</tr>
+<tr>
+  <td>$p_{l=3}=\sin^2\theta$</td>
+  <td><strong>0.000</strong></td>
+  <td>0.067</td>
+  <td>0.250</td>
+  <td>0.500</td>
+  <td>0.750</td>
+  <td>0.933</td>
+  <td><strong>1.000</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>$l=3$ 的成分随 $\theta$ 单调增大，$l=1$（南北偶极）单调减小。</strong></p>
+<h3>2.3 两个端点</h3>
+<p>$$\theta=0:\quad F_1=Y_{1,0},\quad F_2=Y_{3,0}$$</p>
+<p>$$\theta=\tfrac{\pi}{2}:\quad F_1=Y_{3,0},\quad F_2=-Y_{1,0}$$</p>
+<p><strong>注意 $\theta=\pi/2$ 时 $F_2$ 带负号</strong>，这正是旋转矩阵保持正交归一的代价。</p>
+<hr />
+<h2>3. 形态随 $\theta$ 的演变</h2>
+<h3>3.1 零点位置</h3>
+<p>$F_1$ 的零点（除赤道 $\varphi=0$ 外）满足</p>
+<p>$$\cos\theta+\sin\theta\cdot\sqrt{\frac{7}{3}}\cdot\frac{5\sin^{2}\varphi-3}{2}=0
+;\Longrightarrow;
+\sin^{2}\varphi_{\ast}=\frac{1}{5}\left[3-\frac{2}{\sqrt{7/3}}\cot\theta\right]$$</p>
+<p>记 $\kappa=\sqrt{7/3}\approx1.528$，则</p>
+<p>$$\sin^{2}\varphi_{\ast}=\frac{3}{5}-\frac{2}{5\kappa}\cot\theta$$</p>
+<table>
+<thead>
+<tr>
+  <th>$\theta$</th>
+  <th>30°</th>
+  <th>45°</th>
+  <th>60°</th>
+  <th>90°</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>$\varphi_{\ast}$</td>
+  <td><strong>22.5°</strong></td>
+  <td><strong>35.5°</strong></td>
+  <td><strong>42.1°</strong></td>
+  <td><strong>50.8°</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>$\theta$ 越大，反号节点越向极地方向移动</strong>：极区正瓣收缩到更高纬，中纬负值区扩大。</p>
+<h3>3.2 高纬与中纬的对比</h3>
+<p>以极区（$\varphi=90°$）与中纬（$\varphi=30°$）为例：</p>
+<p>$$F_1(90°)=0.489\cos\theta+0.746\sin\theta,\qquad
+F_1(30°)=0.244\cos\theta-0.327\sin\theta$$</p>
+<p>其中 $N_{1,0}=0.4886$、$N_{3,0}=0.7464$，
+$0.244=N_{1,0}\sin30°$，$-0.327=N_{3,0},P_3(0.5)=0.7464\times(-0.4375)$。</p>
+<p>由此可得：</p>
+<table>
+<thead>
+<tr>
+  <th>现象</th>
+  <th>解析条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>中纬转为负值</td>
+  <td>$\tan\theta&gt;0.244/0.327=0.748$，即 $\theta&gt;36.8°$</td>
+</tr>
+<tr>
+  <td>极区取极大</td>
+  <td>$\tan\theta=0.746/0.489=1.527$，即 $\theta=56.8°$，此时 $F_1(90°)=0.892$</td>
+</tr>
+</tbody>
+</table>
+<p><strong>所以 $\theta$ 从 0 增大到 $\pi/2$ 的过程中，中纬权重不断被削弱、极区权重相对增强——这就是&quot;对南北极高纬地区权重不断增大的一组函数&quot;。</strong></p>
+<hr />
+<h2>4. 图</h2>
+<p><img src="20261214_%E5%AD%90%E7%A9%BA%E9%97%B4%E6%97%8B%E8%BD%AC.png" alt="子空间旋转" /></p>
+<table>
+<thead>
+<tr>
+  <th>行</th>
+  <th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>a</strong></td>
+  <td>矢量线性组合示意</td>
+</tr>
+<tr>
+  <td><strong>b</strong></td>
+  <td>$F_1(\varphi,\lambda,\theta)$ 的权重分布</td>
+</tr>
+<tr>
+  <td><strong>c</strong></td>
+  <td>$F_2(\varphi,\lambda,\theta)$ 的权重分布</td>
+</tr>
+</tbody>
+</table>
+<p>列：$\theta=0,\ \pi/12,\ \pi/6,\ \pi/4,\ \pi/3,\ 5\pi/12,\ \pi/2$。</p>
+<h3>4.1 第 a 行：单位圆弧</h3>
+<p>虚线圆弧半径为单位 1。<strong>$Y_{1,0}$、$Y_{3,0}$、$F_1$、$F_2$ 四个箭头长度都是 1</strong>，
+端点（四个圆点）全部落在同一条圆弧上：</p>
+<p>$$|F_1|=|F_2|=|Y_{1,0}|=|Y_{3,0}|=1$$</p>
+<p>圆弧从 $0°$ 画到 $\theta+90°$，<strong>始终同时经过 $F_1$ 与 $F_2$ 的端点</strong>。</p>
+<p><strong>两条角弧都是 $\theta$，只是起点不同</strong>：</p>
+<table>
+<thead>
+<tr>
+  <th>颜色</th>
+  <th>起点</th>
+  <th>终点</th>
+  <th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>红</strong></td>
+  <td>$Y_{1,0}$（$0°$）</td>
+  <td>$F_1$（$\theta$）</td>
+  <td>$F_1$ 由 $Y_{1,0}$ 向 $Y_{3,0}$ 转 $\theta$</td>
+</tr>
+<tr>
+  <td><strong>蓝</strong></td>
+  <td>$Y_{3,0}$（$90°$）</td>
+  <td>$F_2$（$90°+\theta$）</td>
+  <td>$F_2$ 由 $Y_{3,0}$ 向 $-Y_{1,0}$ 转 $\theta$</td>
+</tr>
+</tbody>
+</table>
+<p>这与定义式一致：</p>
+<p>$$F_1=\cos\theta,Y_{1,0}+\sin\theta,Y_{3,0},\qquad
+F_2=\cos\theta,Y_{3,0}+\sin\theta,(-Y_{1,0})$$</p>
+<p>即两个新基函数分别是 $Y_{1,0}$ 与 $Y_{3,0}$ 转过同一个 $\theta$ 得到的——
+一个朝 $+Y_{3,0}$ 方向转，另一个朝 $-Y_{1,0}$ 方向转，二者因而始终相差 $90°$。</p>
+<p>这就是正交变换的几何含义：旋转不改变模长，只改变方向。</p>
+<h3>4.2 第 b、c 行：权重分布</h3>
+<table>
+<thead>
+<tr>
+  <th>元素</th>
+  <th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>色标</td>
+  <td><code>RdBu_r</code>，<strong>每幅按自身峰值归一化</strong>：最红 = $+1$，最蓝 = $-1$</td>
+</tr>
+<tr>
+  <td>红色</td>
+  <td>权重为正</td>
+</tr>
+<tr>
+  <td>蓝色</td>
+  <td>权重为负</td>
+</tr>
+<tr>
+  <td>白色半透明块</td>
+  <td>陆地（<strong>模式自身的 $f_{\text{ocn}}$</strong>，由 <code>atm_restart.nc</code> 的 <code>frlnd</code> 换算）</td>
+</tr>
+<tr>
+  <td>黑色细线</td>
+  <td>海岸线</td>
+</tr>
+</tbody>
+</table>
+<p><strong>陆海掩膜</strong>与论文前文完全一致：直接取 CLIMBER-X 的 <code>atm_restart.nc</code> 中的 <code>frlnd</code>（陆地面积分数），
+转成 $f_{\text{ocn}}=1-\text{frlnd}$，在 $5°\times5°$ 网格上以 $f_{\text{ocn}}&lt;0.5$ 判为陆地。
+<strong>注意</strong>：该 restart 文件里数据按北→南存储，而坐标变量是升序，读取时必须上下翻转
+（翻转前后与真实陆地的相关系数分别为 $-0.19$ 与 $+0.94$）。</p>
+<p><strong>归一化约定</strong>：对每幅图 $f(\varphi,\lambda)$（$f=F_1$ 或 $F_2$）取</p>
+<p>$$f_{\text{norm}}=\frac{f}{\max_{\varphi,\lambda}|f|}\in[-1,,+1]$$</p>
+<p>因此色标统一为 $\pm1$，<strong>只反映形态、不反映振幅</strong>；跨列<strong>不能</strong>比较颜色深浅。</p>
+<h3>4.3 四个端点的恒等式</h3>
+<p>标注在对应的地图子图上：</p>
+<table>
+<thead>
+<tr>
+  <th>位置</th>
+  <th>标注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>第 b 行第 1 列</td>
+  <td>$F_1=Y_{1,0}$</td>
+</tr>
+<tr>
+  <td>第 b 行第 7 列</td>
+  <td>$F_1=Y_{3,0}$</td>
+</tr>
+<tr>
+  <td>第 c 行第 1 列</td>
+  <td>$F_2=Y_{3,0}$</td>
+</tr>
+<tr>
+  <td>第 c 行第 7 列</td>
+  <td>$F_2=-Y_{1,0}$</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>5. 计算这一张图的代码</h2>
+<pre><code class="language-python">import numpy as np
+from math import sqrt, pi, factorial
+import matplotlib.pyplot as plt
+
+# 网格
+lat = np.arange(-87.5, 88, 5.0)
+lon = np.arange(-177.5, 178, 5.0)
+LON, LAT = np.meshgrid(lon, lat)
+mu = np.sin(np.deg2rad(LAT))
+
+def norm(l, m):                                  # N_lm
+    return sqrt((2*l+1)/(4*pi) * factorial(l-m)/factorial(l+m))
+
+P1 = mu                                          # P_1(mu)
+P3 = (5*mu**3 - 3*mu)/2                          # P_3(mu)
+
+Y10 = norm(1, 0) * P1 * np.ones_like(LON)        # 与经度无关
+Y30 = norm(3, 0) * P3 * np.ones_like(LON)
+
+THETAS = [0, pi/12, pi/6, pi/4, pi/3, 5*pi/12, pi/2]
+
+F1 = [np.cos(t)*Y10 + np.sin(t)*Y30 for t in THETAS]
+F2 = [-np.sin(t)*Y10 + np.cos(t)*Y30 for t in THETAS]
+</code></pre>
+<p><strong>与正文公式的对应</strong>：</p>
+<table>
+<thead>
+<tr>
+  <th>公式</th>
+  <th>代码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>$Y_{1,0}=N_{1,0}\sin\varphi$</td>
+  <td><code>Y10 = norm(1,0)*mu</code></td>
+</tr>
+<tr>
+  <td>$Y_{3,0}=N_{3,0}(5\sin^3\varphi-3\sin\varphi)/2$</td>
+  <td><code>Y30 = norm(3,0)*(5*mu**3-3*mu)/2</code></td>
+</tr>
+<tr>
+  <td>$F_1=\cos\theta Y_{1,0}+\sin\theta Y_{3,0}$</td>
+  <td><code>np.cos(t)*Y10 + np.sin(t)*Y30</code></td>
+</tr>
+<tr>
+  <td>$F_2=-\sin\theta Y_{1,0}+\cos\theta Y_{3,0}$</td>
+  <td><code>-np.sin(t)*Y10 + np.cos(t)*Y30</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>近似说明</strong>：网格为 $5°\times5°$ 规则经纬网格，面积元 $\cos\varphi$ 在积分中按格点加权近似。
+对<strong>解析函数</strong>而言这只影响正交性验证的精度：notebook 中 $\int F_i^2,d\Omega$ 的数值误差最大约 $3\times10^{-3}$，
+$\int F_1F_2,d\Omega$ 最大约 $1.6\times10^{-3}$（理论值 0）。<strong>函数本身是精确的，误差只来自离散积分。</strong></p>
+<hr />
+<h2>6. 复现</h2>
+<table>
+<thead>
+<tr>
+  <th>文件</th>
+  <th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>make_fig.py</code></td>
+  <td>生成本图的脚本</td>
+</tr>
+<tr>
+  <td><code>20261214_子空间旋转.png/.pdf</code></td>
+  <td>图（PDF 可用于论文）</td>
+</tr>
+<tr>
+  <td><code>20261214_子空间旋转.ipynb</code></td>
+  <td>可运行的推导与出图</td>
+</tr>
+<tr>
+  <td><code>20261214_子空间旋转.html</code></td>
+  <td>浏览器版</td>
+</tr>
+<tr>
+  <td>本文件 <code>.md</code></td>
+  <td>说明</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><em>本笔记只涉及解析构造，不依赖任何模式输出数据。</em></p>
+
+</body>
+</html>
