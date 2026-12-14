@@ -1,4 +1,4 @@
-# 南北半球温度：CLIMBER-X vs Osman (2021)
+# 南北半球温度：CLIMBER-X vs 多源重建（LGMR / LMR v2.1 / HadCRUT5）
 
 CLIMBER-X 规定冰盖瞬态（122 ka BP → 0 BP）的南北半球平均温度，与 Osman et al. (2021)
 资料同化重建的对比。**两者都是绝对温度，直接比较，不做任何对齐。**
