@@ -29,6 +29,18 @@ CLIMBER-X 规定冰盖瞬态（122 ka BP → 0 BP）的南北半球平均温度�
 
 NOAA/WDS Paleoclimatology，study 33112，DOI `10.25921/njxd-hg08`，1.9°×2.5° 格点，100—23,900 yr BP，200 年步长。
 
+**末次千年的两条补充序列：**
+
+> **LMR v2.1** — Tardif, R., Hakim, G. J., Perkins, W. A., Horlick, K. A., Erb, M. P., Emile-Geay, J., Anderson, D. M., Steig, E. J., & Noone, D. (2019).
+> Last Millennium Reanalysis with an expanded proxy database and seasonal proxy modeling.
+> *Climate of the Past*, **15**(4), 1251–1273. <https://doi.org/10.5194/cp-15-1251-2019>
+> 数据：NOAA/WDS Paleoclimatology，study 27850（`tardif2019lmr/v2_1`）
+
+> **HadCRUT5** — Morice, C. P., Kennedy, J. J., Rayner, N. A., Winn, J. P., Hogan, E., Killick, R. E., Dunn, R. J. H., Osborn, T. J., Jones, P. D., & Simpson, I. R. (2021).
+> An updated assessment of near-surface temperature change from 1850: The HadCRUT5 data set.
+> *Journal of Geophysical Research: Atmospheres*, **126**(3), e2019JD032361. <https://doi.org/10.1029/2019JD032361>
+> 数据：Met Office Hadley Centre，`https://www.metoffice.gov.uk/hadobs/hadcrut5/`（5.0.2.0 版半球年均序列）
+
 用到两个文件：
 
 | 文件 | 大小 | 用途 |
@@ -147,7 +159,7 @@ $$
 | 面板 | 内容 |
 |---|---|
 | **a** | 南北半球绝对温度（22 → 0 ka），**右端断轴**放大 1 ka 以来 |
-| **b** | 半球温差 $T_N - T_S$，右端放大并含 **LMR v2.1 与 HadCRUT5** 的温差 |
+| **b** | 半球温差 $T_N - T_S$，同样带断轴 |
 
 **配色**：北半球红、南半球蓝；模型深色、Osman 浅色。
 **阴影层**（仿 Osman 原文 Extended Data Fig 7）：从外到内为 **5—95、10—90、20—80、30—70、40—60 分位**，颜色渐深，中央为中位数线。
