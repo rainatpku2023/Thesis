@@ -15,7 +15,7 @@ cells = []
 cells.append(new_markdown_cell(r"""# 球谐分解与 AMOC：图 3.1—3.7
 
 对应学位论文第三章的 7 张图。本 notebook 从 `data/` 里的归档数组出发，
-逐步复现每张图；**不需要原始的 16 个 `cmn.nc`**——`data/tskin_5deg.npz` 已归档
+逐步复现每张图；**不需要原始的 14 个 `cmn.nc`**——`data/tskin_5deg.npz` 已归档
 120 帧 × 36×72 的温度场，可重算 $k$、$r$、$p$ 等全部量。
 
 **约定**：$\varphi$ 纬度（赤道 0，北正），$\lambda$ 经度（本初子午线 0，东正西负），
