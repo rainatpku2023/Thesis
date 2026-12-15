@@ -1,0 +1,103 @@
+# 球谐分解与 AMOC 强度：图 3.1—3.7
+
+对应学位论文第三章 §3.2。把论文里的 7 张图合并到一处，给出每张图的公式、数据来源与数值结论；
+同时提供可复现的 notebook 与归档数据。
+
+**数据**：CLIMBER-X 规定冰盖瞬变试验（Tarasov GLAC-1D，122 ka BP → 0 BP）的地表皮层温度 `tskin`，
+36×72（5°×5°）、每 1000 年一帧、共 120 帧；AMOC 为 26.5°N 经向最大流量。
+
+---
+
+## 一、图与文件
+
+| 论文图 | 文件 | 内容 |
+|---|---|---|
+| 图 3.1 | `figures/shape_of_real_spherical_harmonics` | 实球谐基函数 $Y_{lm}$ 的形状（$l\le3$，16 个）|
+| 图 3.2 | `figures/real_spherical_harmonics_coefficient_amoc_regression` | 展开系数 $c_{lm}(t)$ 与 AMOC 的相关 |
+| 图 3.3 | `figures/temperature_field_amoc_pixel_by_pixel_regression_k` | 逐点回归斜率 $k$（K/Sv）|
+| 图 3.4 | `figures/temperature_field_amoc_pixel_by_pixel_regression_r` | 逐点回归相关系数 $r$ |
+| 图 3.5 | `figures/temperature_field_amoc_pixel_by_pixel_regression_p` | 逐点回归 $p$ 值 |
+| 图 3.6 | `figures/real_spherical_harmonics_coefficient_amoc_retard_time_analysis_r` | 滞后相关 $r$ |
+| 图 3.7 | `figures/real_spherical_harmonics_coefficient_amoc_retard_time_analysis_p` | 滞后相关 $p$ |
+
+每个图同时提供 `.png` 与 `.pdf`（矢量），**文件名与论文 `fig/` 目录一致**。
+
+### 交付文件
+
+| 文件 | 说明 |
+|---|---|
+| `图3.1-3.7_球谐分解与AMOC.md` | 合并报告（Markdown 源，含全部公式）|
+| `图3.1-3.7_球谐分解与AMOC_网页版.html` | 报告网页版（MathJax 渲染，**需联网**）|
+| `20261215_球谐分解_图3.1-3.7.ipynb` | notebook，可重跑 |
+| `20261215_球谐分解_图3.1-3.7.html` | notebook 导出（含 7 张图与代码）|
+| `figures/` | 7 张图（PNG + PDF）|
+| `data/` | 归档数据（见下节）|
+| `make_nb.py` / `md2html.py` / `build_assets.py` | 构建脚本 |
+
+---
+
+## 二、数据
+
+| 文件 | 形状 | 说明 |
+|---|---|---|
+| `coef_allsurf.json` | — | 120×25 球谐系数 + AMOC + CO₂ + 活跃掩膜 + 标签 |
+| `r_all.npy` / `r_act.npy` | 36×72 | 逐格点相关系数（全部 $n=120$ / 活跃 $n=58$）|
+| `p_all.npy` / `p_act.npy` | 36×72 | 逐格点 $p$ 值（由 $r$ 与 $n$ 换算）|
+| `focn_5deg.npy` | 36×72 | 模式陆海掩膜 $f_{ocn}$ |
+| `lat5.npy` / `lon5.npy` | 36 / 72 | 经纬度 |
+
+`coef_allsurf.json` 的键：`age`（120，121→0 ka）、`labels`（25×[l,m]，$l\le4$）、
+`coef`（120×25，K）、`amoc`（120，Sv）、`co2`（120，ppm）、`mask_active`（120，Bool，58 个 True）。
+
+### 一个未归档的数组
+
+**图 3.3 的斜率地图 $k$ 没有单独归档**（原始数组是读全时次 `cmn.nc` 时即算即用的）。
+notebook 的对应代码块会在 `%TEMP%\cx_cmn` 存在 16 个 `cmn.nc` 时现场重算 $k$；
+否则直接显示归档的图 3.3。区域平均值（北大西洋 +0.548、北太平洋 +0.382 K/Sv）可由该图复现。
+
+---
+
+## 三、关键数值
+
+| 结论 | 数值 |
+|---|---|
+| $Y_{2,1}$ 最稳健 | $r=-0.904$（全部）/ $-0.806$（活跃）|
+| $Y_{1,1}$ 跷跷板 | $r=-0.75$ / $-0.57$ |
+| $Y_{2,-1}$ 不稳健 | 活跃 $r=+0.04$，$p=0.77$ |
+| 北大西洋强增温 | 活跃期 $k=0.548$ vs 北太平洋 $0.382$ K/Sv（高 43%）|
+| 相关同样最强 | $r=0.598$ vs $0.477$；$p$ 中位数 $6.3\times10^{-7}$ vs $1.8\times10^{-4}$ |
+| 响应同步 | lag 0 处 $r$ 最负；显著窗口 $-8$—$+6$ ka |
+| 冰盖污染 | 全样本劳伦泰德区 $k\approx-0.5$ 到 $-0.9$ K/Sv，不是 AMOC 信号 |
+
+**引用全部海陆版结果时必须同时给出活跃期（AMOC > 1 Sv，$n=58$）版本。**
+
+---
+
+## 四、复现
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace 20261215_球谐分解_图3.1-3.7.ipynb
+jupyter nbconvert --to html 20261215_球谐分解_图3.1-3.7.ipynb
+python md2html.py
+```
+
+依赖：`numpy`、`matplotlib`、`scipy`、`nbformat`、`mistune`。
+notebook 在**本目录下**运行（用 `os.getcwd()` 定位 `data/`）。
+
+---
+
+## 五、方法要点
+
+- **加权**：$w=\sqrt{\cos\varphi}$（全部海陆，不乘 $f_{ocn}$），因为球谐正交性只在完整球面上成立；
+- **主结果**：全部 120 帧 + 活跃期 58 帧（AMOC > 1 Sv）两组并列；
+- **显著性与时间标注**：$p$ 由 $r$ 与 $n$ 换算（$t$ 检验）；时间标签取窗口中心。
+
+---
+
+## 引用
+
+若使用本目录的图或数据，请注明：
+
+> 基于 CLIMBER-X 规定冰盖瞬变试验（Tarasov GLAC-1D，122 ka BP—0 BP）的球谐分解与 AMOC 相关分析，2026-12-15。
+
+作者：邓白宇（北京大学城市与环境学院）
