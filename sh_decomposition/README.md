@@ -13,6 +13,8 @@
 | 论文图 | 文件 | 内容 |
 |---|---|---|
 | 图 3.1 | `figures/shape_of_real_spherical_harmonics` | 实球谐基函数 $Y_{lm}$ 的形状（$l\le3$，16 个）|
+| 补充 1.5-a | `figures/20261215_c_lm量级对比` | $l\le3$ 各 $c_{lm}$ 的量级对比（$|\overline{c_{lm}}|$ 与 $\sigma$）|
+| 补充 1.5-b | `figures/20261215_c_lm时间序列_l_le3` | $l\le3$ 的 16 个 $c_{lm}(t)$ 时间序列 |
 | 图 3.2 | `figures/real_spherical_harmonics_coefficient_amoc_regression` | 展开系数 $c_{lm}(t)$ 与 AMOC 的相关 |
 | 图 3.3 | `figures/temperature_field_amoc_pixel_by_pixel_regression_k` | 逐点回归斜率 $k$（K/Sv）|
 | 图 3.4 | `figures/temperature_field_amoc_pixel_by_pixel_regression_r` | 逐点回归相关系数 $r$ |
@@ -29,8 +31,8 @@
 | `图3.1-3.7_球谐分解与AMOC.md` | 合并报告（Markdown 源，含全部公式）|
 | `图3.1-3.7_球谐分解与AMOC_网页版.html` | 报告网页版（MathJax 渲染，**需联网**）|
 | `20261215_球谐分解_图3.1-3.7.ipynb` | notebook，可重跑 |
-| `20261215_球谐分解_图3.1-3.7.html` | notebook 导出（含 7 张图与代码）|
-| `figures/` | 7 张图（PNG + PDF）|
+| `20261215_球谐分解_图3.1-3.7.html` | notebook 导出（含 9 张图与代码）|
+| `figures/` | 9 张图（PNG + PDF）|
 | `data/` | 归档数据（见下节）|
 | `make_nb.py` / `md2html.py` / `build_assets.py` | 构建脚本 |
 

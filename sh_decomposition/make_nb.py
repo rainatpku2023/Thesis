@@ -169,6 +169,100 @@ fig.suptitle("实球谐基函数 $Y_{lm}$ 的全部形状（$l=0\\ldots3$，共 
              "第 $l$ 行按 1 / 3 / 5 / 7 个居中排列", fontsize=12.5)
 plt.show()"""))
 
+cells.append(new_markdown_cell(r"""## 补充：展开系数的量级与时间序列（$l\le3$）
+
+### 量级对比
+
+对每个分量统计 $|\overline{c_{lm}}|$（静态量级）与时间标准差 $\sigma$（变化幅度），
+横轴用 log——$c_{0,0}$（1017 K）比最小的 $c_{2,-1}$（0.0145）大约 $7\times10^4$ 倍。"""))
+
+cells.append(new_code_cell(r"""lcol = {0: "#34495e", 1: "#2e7d32", 2: "#c0392b", 3: "#8e44ad"}
+rows_c = []
+for l in range(4):
+    for m in range(-l, l + 1):
+        v = coef[:, idx[(l, m)]]
+        rows_c.append((l, m, abs(v.mean()), v.std()))
+
+names_c = ["$c_{%d,%d}$" % (r[0], r[1]) for r in rows_c]
+mean_abs = np.array([r[2] for r in rows_c])
+std_c = np.array([r[3] for r in rows_c])
+colors_c = [lcol[r[0]] for r in rows_c]
+yp = np.arange(len(rows_c))
+
+fig, axs = plt.subplots(1, 2, figsize=(13.4, 6.2), constrained_layout=True)
+
+ax = axs[0]
+ax.barh(yp, mean_abs, color=colors_c)
+ax.set_xscale("log")
+ax.set_yticks(yp)
+ax.set_yticklabels(names_c, fontsize=8.5)
+ax.invert_yaxis()
+for i, v in enumerate(mean_abs):
+    ax.text(max(v, 1e-3) * 1.25, i, "%.3g" % v, va="center", fontsize=7.5, color="#333")
+ax.set_xlabel("|均值|（K）  ——  log 轴")
+ax.set_title("a  |mean|：静态量级")
+ax.grid(alpha=0.2, axis="x", which="both")
+ax.set_xlim(1e-3, 3e4)
+
+ax = axs[1]
+ax.barh(yp, std_c, color=colors_c)
+ax.set_xscale("log")
+ax.set_yticks(yp)
+ax.set_yticklabels([""] * len(rows_c))
+ax.invert_yaxis()
+for i, v in enumerate(std_c):
+    ax.text(v * 1.25, i, "%.3g" % v, va="center", fontsize=7.5, color="#333")
+ax.set_xlabel("时间标准差 σ（K）  ——  log 轴")
+ax.set_title("b  σ：随时间变化的幅度")
+ax.grid(alpha=0.2, axis="x", which="both")
+ax.set_xlim(1e-3, 3e2)
+
+handles = [plt.Rectangle((0, 0), 1, 1, color=lcol[l]) for l in range(4)]
+axs[1].legend(handles, ["l=0", "l=1", "l=2", "l=3"], fontsize=8, loc="lower right")
+
+fig.suptitle("$l\\leq3$ 各分量 $c_{lm}$ 的量级对比（$c_{00}\\approx1017$ K 主要来自全球平均温度）",
+             fontsize=12)
+plt.show()"""))
+
+cells.append(new_markdown_cell(r"""### 时间序列
+
+$l\le3$ 的 16 个 $c_{lm}(t)$，122 ka BP → 0 BP，每 1000 年一个点（共 120 个）。
+按 $2l+1$ 居中排列（$l=0,1,2,3$ 四行分别 1 / 3 / 5 / 7 个）。
+
+**$c_{0,0}$ 已去均值**（原值约 1017 K，直接画看不出变化）；其余分量均值本来就接近 0。
+纵轴每幅图各自定标，量级对比见图 1.5-a。"""))
+
+cells.append(new_code_cell(r"""fig = plt.figure(figsize=(17.5, 11.0))
+gs_t = gridspec.GridSpec(4, 7, figure=fig, hspace=0.48, wspace=0.34,
+                         left=0.045, right=0.99, top=0.915, bottom=0.065)
+
+for l in range(4):
+    ms = list(range(-l, l + 1))
+    start = (7 - len(ms)) // 2
+    for k, m in enumerate(ms):
+        ax = fig.add_subplot(gs_t[l, start + k])
+        v = coef[:, idx[(l, m)]]
+        ttl = "$c_{%d,%d}$  %s" % (l, m, CN[(l, m)])
+        if l == 0:
+            v = v - v.mean()
+            ttl = "$c_{0,0}$  全球平均（去均值，除以 $\\sqrt{4\\pi}$ 即温度距平）"
+        ax.plot(age, v, "-", color=lcol[l], lw=1.3)
+        ax.axhline(0, color="#777777", lw=0.6, ls=":")
+        ax.set_xlim(122, 0)
+        ax.grid(alpha=0.18)
+        ax.set_title(ttl, fontsize=8.6)
+        ax.tick_params(labelsize=6.8)
+        if k == 0:
+            ax.set_ylabel("K", fontsize=7.5)
+        if l == 3:
+            ax.set_xlabel("年代（ka BP）", fontsize=7.5)
+
+fig.suptitle("$l\\leq3$ 的实球谐展开系数 $c_{lm}(t)$：122 ka BP → 0 BP（每 1000 年一个点，共 120 个）",
+             fontsize=12.5, y=0.985)
+fig.text(0.5, 0.022, "注：$c_{0,0}$ 已去均值（其余分量均值本来就接近 0）；纵轴单位 K",
+         ha="center", va="bottom", fontsize=8.5, color="#444444")
+plt.show()"""))
+
 cells.append(new_markdown_cell(r"""## 图 3.2 展开系数与 AMOC 的相关
 
 相关系数与显著性：
