@@ -41,6 +41,8 @@
 | 文件 | 形状 | 说明 |
 |---|---|---|
 | `coef_allsurf.json` | — | 120×25 球谐系数 + AMOC + CO₂ + 活跃掩膜 + 标签 |
+| `tskin_5deg.npz` | 120×36×72 | **温度场**（float32），可重算全部统计量 |
+| `k_all.npy` / `k_act.npy` | 36×72 | 逐格点回归斜率（K/Sv）|
 | `r_all.npy` / `r_act.npy` | 36×72 | 逐格点相关系数（全部 $n=120$ / 活跃 $n=58$）|
 | `p_all.npy` / `p_act.npy` | 36×72 | 逐格点 $p$ 值（由 $r$ 与 $n$ 换算）|
 | `focn_5deg.npy` | 36×72 | 模式陆海掩膜 $f_{ocn}$ |
@@ -49,11 +51,19 @@
 `coef_allsurf.json` 的键：`age`（120，121→0 ka）、`labels`（25×[l,m]，$l\le4$）、
 `coef`（120×25，K）、`amoc`（120，Sv）、`co2`（120，ppm）、`mask_active`（120，Bool，58 个 True）。
 
-### 一个未归档的数组
+`tskin_5deg.npz` 的键：`tskin`（120×36×72，float32，来自各段 `cmn.nc` 的 `tskin` 第 13 个时次）、
+`age`（120，ka BP）、`lat`、`lon`、`amoc`。
 
-**图 3.3 的斜率地图 $k$ 没有单独归档**（原始数组是读全时次 `cmn.nc` 时即算即用的）。
-notebook 的对应代码块会在 `%TEMP%\cx_cmn` 存在 16 个 `cmn.nc` 时现场重算 $k$；
-否则直接显示归档的图 3.3。区域平均值（北大西洋 +0.548、北太平洋 +0.382 K/Sv）可由该图复现。
+> **全部量都可以从 `tskin_5deg.npz` 重算**：$k$、$r$、$p$ 的逐格点值，
+> 以及 $c_{lm}(t)$（需再做球谐拟合）。notebook 第 3.3 节会用
+> 「由 tskin 重算的 $r$ 与归档 $r$ 的最大差 = 0」做自查。
+
+### 与原始数据的对应
+
+`tskin_5deg.npz` 即分析用到的全部温度场。它从 14 个 `cmn.nc`
+（链 1 的 `transient_seg01..seg11` + 链 2 的 `seg11c/seg12/seg13`）的 `tskin`
+第 13 个时次（年平均）抽取、按时间排序后拼成 120 帧。
+由它重算的 $r$ 与归档 $r$ 逐格点一致（float32 舍入下最大差 $\sim4\times10^{-6}$）。
 
 ---
 

@@ -15,8 +15,8 @@ cells = []
 cells.append(new_markdown_cell(r"""# 球谐分解与 AMOC：图 3.1—3.7
 
 对应学位论文第三章的 7 张图。本 notebook 从 `data/` 里的归档数组出发，
-逐步复现每张图；不需要原始的 16 个 `cmn.nc`（唯一例外是图 3.3 的斜率 $k$，
-详见该节说明）。
+逐步复现每张图；**不需要原始的 16 个 `cmn.nc`**——`data/tskin_5deg.npz` 已归档
+120 帧 × 36×72 的温度场，可重算 $k$、$r$、$p$ 等全部量。
 
 **约定**：$\varphi$ 纬度（赤道 0，北正），$\lambda$ 经度（本初子午线 0，东正西负），
 $P_l^m$ 含 Condon–Shortley 相位 $(-1)^m$。
@@ -66,8 +66,13 @@ lat = np.load(os.path.join(DATA, "lat5.npy"))
 lon = np.load(os.path.join(DATA, "lon5.npy"))
 LON, LAT = np.meshgrid(lon, lat)
 
+# 归档的温度场（120 帧 × 36×72），float32
+_Z = np.load(os.path.join(DATA, "tskin_5deg.npz"))
+TSKIN = _Z["tskin"].astype(float)
+
 print("coef", coef.shape, " amoc", amoc.shape, " 活跃期 n =", int(MASK.sum()))
-print("r_all", r_all.shape, " p_all", p_all.shape, " 网格", lat.size, "x", lon.size)"""))
+print("r_all", r_all.shape, " p_all", p_all.shape, " 网格", lat.size, "x", lon.size)
+print("TSKIN", TSKIN.shape, "dtype", _Z["tskin"].dtype)"""))
 
 cells.append(new_markdown_cell(r"""## 数据与方法
 
@@ -219,63 +224,40 @@ cells.append(new_markdown_cell(r"""## 图 3.3 逐点线性回归的斜率 $k$
 $$T_{ji}(t)=k_{ji}\cdot\mathrm{AMOC}(t)+b_{ji},\qquad
 k_{ji}=\frac{\sum_t(x_t-\bar x)(T_t^{(ji)}-\bar T^{(ji)})}{\sum_t(x_t-\bar x)^2}$$
 
-**注意**：$k$ 的格点数组没有单独归档。本节代码会在 `%TEMP%\cx_cmn` 有 16 个 `cmn.nc`
-时现场重算；否则直接显示已归档的图 3.3。"""))
+数据来自 `data/tskin_5deg.npz` 的 120 帧温度场（$5°\times5°$）。"""))
 
-cells.append(new_code_cell(r"""import glob
-from IPython.display import Image, display
+cells.append(new_code_cell(r"""def kmap(m):
+    out = np.empty(TSKIN.shape[1:])
+    for j in range(TSKIN.shape[1]):
+        for i in range(TSKIN.shape[2]):
+            out[j, i] = np.polyfit(amoc[m], TSKIN[m, j, i], 1)[0]
+    return out
 
-CMN = os.path.join(os.environ["TEMP"], "cx_cmn")
-have_raw = os.path.isdir(CMN) and len(glob.glob(os.path.join(CMN, "c*.nc"))) >= 12
 
-if have_raw:
-    import netCDF4 as nc
-    ORDER = (["c%02d.nc" % i for i in range(1, 12)] + ["c11c.nc", "c12.nc", "c13.nc"])
-    times, T = [], []
-    for f in ORDER:
-        p = os.path.join(CMN, f)
-        if not os.path.exists(p) or os.path.getsize(p) < 10000:
-            continue
-        d = nc.Dataset(p)
-        if len(times) == 0:
-            lat0 = np.asarray(d.variables["lat"][:], float)
-            lon0 = np.asarray(d.variables["lon"][:], float)
-        im = d.dimensions["month"].size - 1
-        t = np.asarray(d.variables["time"][:], float)
-        Ts = np.asarray(d.variables["tskin"][:, im, :, :], float)
-        d.close()
-        for i in range(len(t)):
-            times.append(t[i]); T.append(Ts[i])
-    oc = np.argsort(times)
-    T = np.array(T)[oc]
+fp_all = kmap(np.ones(len(age), bool))
+fp_act = kmap(MASK)
 
-    def kmap(m):
-        out = np.empty((len(lat0), len(lon0)))
-        for j in range(len(lat0)):
-            for i in range(len(lon0)):
-                out[j, i] = np.polyfit(amoc[m], T[m, j, i], 1)[0]
-        return out
+# 自查：由归档温度场重算 r，与归档 r 应完全一致
+_r_chk = np.empty(TSKIN.shape[1:])
+for j in range(TSKIN.shape[1]):
+    for i in range(TSKIN.shape[2]):
+        _r_chk[j, i] = np.corrcoef(amoc[MASK], TSKIN[MASK, j, i])[0, 1]
+print("重算 r_act 与归档的最大差: %.2e" % np.abs(_r_chk - r_act).max())
 
-    fp_all = kmap(np.ones(len(age), bool))
-    fp_act = kmap(MASK)
-    LONg, LATg = np.meshgrid(lon0, lat0)
-    vmax = max(np.abs(fp_all).max(), np.abs(fp_act).max())
-    fig, axs = plt.subplots(1, 2, figsize=(14.6, 5.0), constrained_layout=True)
-    for ax, fp, tag, n in [(axs[0], fp_all, "全部年份", 120),
-                           (axs[1], fp_act, "仅 AMOC > 1 Sv", int(MASK.sum()))]:
-        im = ax.pcolormesh(LONg, LATg, fp, cmap="RdBu_r", shading="auto", vmin=-vmax, vmax=vmax)
-        ax.contour(LONg, LATg, fp, levels=[0], colors="#555555", linewidths=0.45, linestyles=":")
-        ax.contour(LONg, LATg, focn, levels=[0.5], colors="k", linewidths=0.9)
-        ax.set_xticks(np.arange(-150, 181, 30)); ax.set_yticks(np.arange(-80, 81, 20))
-        ax.set_title("%s（n=%d）" % (tag, n))
-        ax.set_xlabel("经度"); ax.set_ylabel("纬度")
-        plt.colorbar(im, ax=ax, label="K/Sv")
-    fig.suptitle("全部海陆：AMOC 温度指纹（K/Sv）", fontsize=12.5)
-    plt.show()
-else:
-    display(Image(filename=os.path.join(HERE, "figures",
-            "temperature_field_amoc_pixel_by_pixel_regression_k.png")))
-    print("未找到 %TEMP%\\cx_cmn 下的 cmn.nc，直接显示已归档的图 3.3。")"""))
+LONg, LATg = LON, LAT
+vmax = max(np.abs(fp_all).max(), np.abs(fp_act).max())
+fig, axs = plt.subplots(1, 2, figsize=(14.6, 5.0), constrained_layout=True)
+for ax, fp, tag, n in [(axs[0], fp_all, "全部年份", 120),
+                       (axs[1], fp_act, "仅 AMOC > 1 Sv", int(MASK.sum()))]:
+    im = ax.pcolormesh(LONg, LATg, fp, cmap="RdBu_r", shading="auto", vmin=-vmax, vmax=vmax)
+    ax.contour(LONg, LATg, fp, levels=[0], colors="#555555", linewidths=0.45, linestyles=":")
+    ax.contour(LONg, LATg, focn, levels=[0.5], colors="k", linewidths=0.9)
+    ax.set_xticks(np.arange(-150, 181, 30)); ax.set_yticks(np.arange(-80, 81, 20))
+    ax.set_title("%s（n=%d）" % (tag, n))
+    ax.set_xlabel("经度"); ax.set_ylabel("纬度")
+    plt.colorbar(im, ax=ax, label="K/Sv")
+fig.suptitle("全部海陆：AMOC 温度指纹（K/Sv）", fontsize=12.5)
+plt.show()"""))
 
 cells.append(new_markdown_cell(r"""## 图 3.4 逐点线性回归的相关系数 $r$
 
@@ -341,9 +323,8 @@ for ax, nl, pp, tag, n in [(axs[0], nl_all, pp_all, "全部年份", 120),
 fig.suptitle("温度与 AMOC 相关系数的显著性：色标为 $\\log_{10}(1/p)$（左右各自独立标度）", fontsize=12)
 plt.show()
 
-print("p<0.05 占比：全部 %.1f%%，活跃 %.1f%%，活跃期 %.1f%%" % (
-    100 * (nl_all < -np.log10(0.05)).mean(), 100 * (pp_all < 0.05).mean(),
-    100 * (pp_act < 0.05).mean()))"""))
+print("p<0.05 占比：全部 %.1f%%，活跃 %.1f%%" % (
+    100 * (pp_all < 0.05).mean(), 100 * (pp_act < 0.05).mean()))"""))
 
 cells.append(new_markdown_cell(r"""## 图 3.6 / 3.7 滞后相关
 
